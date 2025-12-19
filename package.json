@@ -4,7 +4,7 @@
   "description": "Sistema de registro de transacciones - Monorepo",
   "private": true,
   "scripts": {
-    "build": "echo 'Static files ready'",
+    "build": "node -e \"const fs=require('fs');const path=require('path');if(!fs.existsSync('public'))fs.mkdirSync('public',{recursive:true});['index.html','app.js','styles.css'].forEach(f=>{try{fs.copyFileSync(path.join('client/public',f),path.join('public',f));}catch(e){}})\"",
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev"
