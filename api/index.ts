@@ -98,13 +98,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   // Inicializar DB en la primera llamada
   await initializeDatabase();
   
-  // Pasar la request a Express usando el handler de Vercel
-  return new Promise((resolve, reject) => {
+  // Pasar la request a Express
+  // Vercel ya enruta /api/* a esta función, así que Express recibe la ruta completa
+  return new Promise<void>((resolve, reject) => {
     app(req as any, res as any, (err?: any) => {
       if (err) {
         reject(err);
       } else {
-        resolve(undefined);
+        resolve();
       }
     });
   });
