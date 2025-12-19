@@ -1,0 +1,179 @@
+import { Pool, QueryResult } from 'pg';
+import { Transaction } from '../../domain/entities/Transaction';
+import { ITransactionRepository } from '../../ports/repositories/ITransactionRepository';
+
+/**
+ * Adaptador de Infraestructura: PostgresTransactionRepository
+ * Implementa ITransactionRepository usando PostgreSQL (Neon)
+ * Esta es la capa que conecta el dominio con PostgreSQL
+ */
+export class PostgresTransactionRepository implements ITransactionRepository {
+  private pool: Pool;
+
+  constructor() {
+    // Obtener la cadena de conexión de las variables de entorno
+    const connectionString = process.env.DATABASE_URL;
+    
+    if (!connectionString) {
+      throw new Error('DATABASE_URL no está configurada. Configura la variable de entorno con tu cadena de conexión de Neon.');
+    }
+
+    this.pool = new Pool({
+      connectionString,
+      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+    });
+  }
+
+  async save(transaction: Transaction): Promise<Transaction> {
+    const sql = `
+      INSERT INTO transactions (amount, description, category, date)
+      VALUES ($1, $2, $3, $4)
+      RETURNING *
+    `;
+
+    const result = await this.pool.query(sql, [
+      transaction.amount,
+      transaction.description,
+      transaction.category,
+      transaction.date.toISOString().split('T')[0]
+    ]);
+
+    return this.mapToEntity(result.rows[0]);
+  }
+
+  async findById(id: number): Promise<Transaction | null> {
+    const sql = 'SELECT * FROM transactions WHERE id = $1';
+    const result = await this.pool.query(sql, [id]);
+    
+    return result.rows.length > 0 ? this.mapToEntity(result.rows[0]) : null;
+  }
+
+  async findAll(): Promise<Transaction[]> {
+    const sql = 'SELECT * FROM transactions ORDER BY date DESC, created_at DESC';
+    const result = await this.pool.query(sql);
+    
+    return result.rows.map(row => this.mapToEntity(row));
+  }
+
+  async findByDateRange(startDate: Date, endDate: Date): Promise<Transaction[]> {
+    const sql = `
+      SELECT * FROM transactions 
+      WHERE date >= $1 AND date <= $2
+      ORDER BY date DESC, created_at DESC
+    `;
+    
+    const start = startDate.toISOString().split('T')[0];
+    const end = endDate.toISOString().split('T')[0];
+    
+    const result = await this.pool.query(sql, [start, end]);
+    return result.rows.map(row => this.mapToEntity(row));
+  }
+
+  async findByMonth(year: number, month: number): Promise<Transaction[]> {
+    const startDate = new Date(year, month - 1, 1);
+    const endDate = new Date(year, month, 0);
+    return this.findByDateRange(startDate, endDate);
+  }
+
+  async update(id: number, transaction: Partial<Transaction>): Promise<Transaction | null> {
+    const existing = await this.findById(id);
+    if (!existing) {
+      return null;
+    }
+
+    const updates: string[] = [];
+    const values: any[] = [];
+    let paramIndex = 1;
+
+    if (transaction.amount !== undefined) {
+      updates.push(`amount = $${paramIndex++}`);
+      values.push(transaction.amount);
+    }
+    if (transaction.description !== undefined) {
+      updates.push(`description = $${paramIndex++}`);
+      values.push(transaction.description);
+    }
+    if (transaction.category !== undefined) {
+      updates.push(`category = $${paramIndex++}`);
+      values.push(transaction.category);
+    }
+    if (transaction.date !== undefined) {
+      updates.push(`date = $${paramIndex++}`);
+      values.push(transaction.date.toISOString().split('T')[0]);
+    }
+
+    if (updates.length === 0) {
+      return existing;
+    }
+
+    values.push(id);
+    const sql = `UPDATE transactions SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
+    
+    const result = await this.pool.query(sql, values);
+    return result.rows.length > 0 ? this.mapToEntity(result.rows[0]) : null;
+  }
+
+  async delete(id: number): Promise<boolean> {
+    const sql = 'DELETE FROM transactions WHERE id = $1';
+    const result = await this.pool.query(sql, [id]);
+    return result.rowCount > 0;
+  }
+
+  /**
+   * Mapea un registro de la base de datos a una entidad de dominio
+   */
+  private mapToEntity(data: any): Transaction {
+    return Transaction.create({
+      id: data.id,
+      amount: parseFloat(data.amount),
+      description: data.description,
+      category: data.category,
+      date: data.date,
+      createdAt: data.created_at
+    });
+  }
+
+  /**
+   * Inicializa la base de datos creando las tablas necesarias
+   */
+  static async initialize(): Promise<void> {
+    const connectionString = process.env.DATABASE_URL;
+    
+    if (!connectionString) {
+      throw new Error('DATABASE_URL no está configurada');
+    }
+
+    const pool = new Pool({
+      connectionString,
+      ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+    });
+
+    try {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS transactions (
+          id SERIAL PRIMARY KEY,
+          amount DECIMAL(10, 2) NOT NULL,
+          description TEXT NOT NULL,
+          category TEXT NOT NULL,
+          date DATE NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
+      
+      console.log('✅ Base de datos PostgreSQL (Neon) inicializada correctamente');
+    } catch (error) {
+      console.error('❌ Error al inicializar la base de datos:', error);
+      throw error;
+    } finally {
+      await pool.end();
+    }
+  }
+
+  /**
+   * Cierra la conexión del pool
+   */
+  async close(): Promise<void> {
+    await this.pool.end();
+  }
+}
+

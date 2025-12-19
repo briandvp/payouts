@@ -1,0 +1,39 @@
+import { Transaction } from '../../domain/entities/Transaction';
+import { ITransactionRepository } from '../../ports/repositories/ITransactionRepository';
+
+/**
+ * Caso de Uso: UpdateTransactionUseCase
+ * Actualiza una transacción existente
+ */
+export class UpdateTransactionUseCase {
+  constructor(private transactionRepository: ITransactionRepository) {}
+
+  async execute(
+    id: number,
+    input: {
+      amount?: number;
+      description?: string;
+      category?: string;
+      date?: string | Date;
+    }
+  ): Promise<Transaction | null> {
+    const existing = await this.transactionRepository.findById(id);
+    
+    if (!existing) {
+      return null;
+    }
+
+    // Crear nueva entidad con los datos actualizados
+    const updated = Transaction.create({
+      id: existing.id,
+      amount: input.amount ?? existing.amount,
+      description: input.description ?? existing.description,
+      category: input.category ?? existing.category,
+      date: input.date ?? existing.date,
+      createdAt: existing.createdAt
+    });
+
+    return await this.transactionRepository.update(id, updated);
+  }
+}
+

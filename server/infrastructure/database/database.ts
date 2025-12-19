@@ -1,0 +1,58 @@
+import sqlite3 from 'sqlite3';
+import { promisify } from 'util';
+import path from 'path';
+import fs from 'fs';
+
+const DB_PATH = process.env.DB_PATH || './data/payouts.db';
+
+// Ensure data directory exists
+const dbDir = path.dirname(DB_PATH);
+if (!fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir, { recursive: true });
+}
+
+const db = new sqlite3.Database(DB_PATH);
+
+// Promisify database methods
+export const dbRun = promisify(db.run.bind(db));
+export const dbGet = promisify(db.get.bind(db));
+export const dbAll = promisify(db.all.bind(db));
+
+export const initializeDatabase = async (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    db.serialize(() => {
+      db.run(`
+        CREATE TABLE IF NOT EXISTS transactions (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          amount REAL NOT NULL,
+          description TEXT NOT NULL,
+          category TEXT NOT NULL,
+          date TEXT NOT NULL,
+          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+        )
+      `, (err) => {
+        if (err) {
+          reject(err);
+        } else {
+          console.log('✅ Base de datos inicializada correctamente');
+          resolve();
+        }
+      });
+    });
+  });
+};
+
+export const closeDatabase = (): Promise<void> => {
+  return new Promise((resolve, reject) => {
+    db.close((err) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve();
+      }
+    });
+  });
+};
+
+export { db };
+
