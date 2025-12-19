@@ -128,7 +128,7 @@ export class PostgresTransactionRepository implements ITransactionRepository {
   async delete(id: number): Promise<boolean> {
     const sql = 'DELETE FROM transactions WHERE id = $1';
     const result = await this.pool.query(sql, [id]);
-    return result.rowCount > 0;
+    return (result.rowCount ?? 0) > 0;
   }
 
   /**
@@ -137,7 +137,7 @@ export class PostgresTransactionRepository implements ITransactionRepository {
   private mapToEntity(data: TransactionRow): Transaction {
     return Transaction.create({
       id: data.id,
-      amount: parseFloat(data.amount),
+      amount: typeof data.amount === 'string' ? parseFloat(data.amount) : data.amount,
       description: data.description,
       category: data.category,
       date: data.date,
