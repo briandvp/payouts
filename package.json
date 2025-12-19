@@ -9,11 +9,17 @@
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev"
   },
-  "keywords": ["payouts", "transacciones", "hexagonal"],
+  "keywords": [
+    "payouts",
+    "transacciones",
+    "hexagonal"
+  ],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@vercel/node": "^5.5.16",
     "concurrently": "^8.2.2"
   }
 }
-

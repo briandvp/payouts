@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import path from 'path';
 
 // Domain & Application
 import { PostgresTransactionRepository } from '../database/PostgresTransactionRepository';
@@ -19,7 +20,8 @@ import { ReportController } from './controllers/ReportController';
 import { createTransactionRoutes } from './routes/transactionRoutes';
 import { createReportRoutes } from './routes/reportRoutes';
 
-dotenv.config();
+// Cargar variables de entorno desde server/.env
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
