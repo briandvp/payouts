@@ -13,7 +13,14 @@ export class PdfReportGenerator implements IReportGenerator {
     // Asegurar que el directorio existe
     const dir = path.dirname(filepath);
     if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
+      try {
+        fs.mkdirSync(dir, { recursive: true });
+      } catch (error: any) {
+        // Si es /tmp, no necesita crear el directorio (ya existe)
+        if (dir !== '/tmp' && !dir.startsWith('/tmp/')) {
+          throw new Error(`No se pudo crear el directorio ${dir}: ${error.message}`);
+        }
+      }
     }
 
     return new Promise((resolve, reject) => {

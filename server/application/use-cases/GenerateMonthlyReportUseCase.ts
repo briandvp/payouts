@@ -31,7 +31,13 @@ export class GenerateMonthlyReportUseCase {
     // Generar nombre de archivo
     const monthName = report.getMonthName().replace(/\s+/g, '-').toLowerCase();
     const filename = `reporte-${monthName}.${format}`;
-    const reportsDir = path.join(process.cwd(), 'reports');
+    
+    // En Vercel/serverless, usar /tmp (único directorio escribible)
+    // En desarrollo local, usar reports/ en el directorio del proyecto
+    const isVercel = process.env.VERCEL === '1' || process.env.NODE_ENV === 'production';
+    const reportsDir = isVercel 
+      ? '/tmp' 
+      : path.join(process.cwd(), 'reports');
     const filepath = path.join(reportsDir, filename);
 
     // Generar archivo usando el generador apropiado

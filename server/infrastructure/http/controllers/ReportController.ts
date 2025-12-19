@@ -41,14 +41,44 @@ export class ReportController {
 
       const filepath = await generateReportUseCase.execute(year, month, format);
       
-      res.download(filepath, (err) => {
+      // Verificar que el archivo existe antes de intentar descargarlo
+      if (!fs.existsSync(filepath)) {
+        res.status(500).json({ error: 'El archivo del reporte no se pudo generar' });
+        return;
+      }
+
+      const filename = path.basename(filepath);
+      res.download(filepath, filename, (err) => {
         if (err) {
           console.error('Error al enviar archivo:', err);
+          // Limpiar archivo temporal después del error
+          try {
+            if (fs.existsSync(filepath)) {
+              fs.unlinkSync(filepath);
+            }
+          } catch (cleanupError) {
+            console.error('Error al limpiar archivo temporal:', cleanupError);
+          }
           res.status(500).json({ error: 'Error al generar el reporte' });
+        } else {
+          // Limpiar archivo temporal después de enviarlo exitosamente
+          setTimeout(() => {
+            try {
+              if (fs.existsSync(filepath)) {
+                fs.unlinkSync(filepath);
+              }
+            } catch (cleanupError) {
+              console.error('Error al limpiar archivo temporal:', cleanupError);
+            }
+          }, 1000);
         }
       });
     } catch (error: any) {
-      res.status(500).json({ error: error.message || 'Error al generar el reporte' });
+      console.error('Error en generate:', error);
+      res.status(500).json({ 
+        error: error.message || 'Error desconocido al generar el reporte',
+        details: process.env.NODE_ENV === 'development' ? error.stack : undefined
+      });
     }
   }
 
