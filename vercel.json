@@ -1,15 +1,10 @@
 {
   "version": 2,
-  "buildCommand": "echo 'No build needed for static files'",
+  "buildCommand": "echo 'Static files ready'",
   "outputDirectory": "client/public",
   "installCommand": "echo 'No install needed'",
   "framework": null,
-  "cleanUrls": true,
   "rewrites": [
-    {
-      "source": "/(.*\\.(js|css|html|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot))",
-      "destination": "/$1"
-    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
