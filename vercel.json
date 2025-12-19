@@ -1,9 +1,10 @@
 {
   "version": 2,
-  "buildCommand": "echo 'Static files - no build needed'",
+  "buildCommand": "echo 'No build needed for static files'",
   "outputDirectory": "client/public",
-  "installCommand": "echo 'No dependencies to install'",
+  "installCommand": "echo 'No install needed'",
   "framework": null,
+  "cleanUrls": true,
   "rewrites": [
     {
       "source": "/(.*\\.(js|css|html|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot))",
@@ -12,17 +13,6 @@
     {
       "source": "/(.*)",
       "destination": "/index.html"
-    }
-  ],
-  "headers": [
-    {
-      "source": "/(.*\\.(js|css))",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
     }
   ]
 }

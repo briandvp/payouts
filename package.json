@@ -4,7 +4,7 @@
   "description": "Sistema de registro de transacciones - Monorepo",
   "private": true,
   "scripts": {
-    "build": "cd client && npm install && npm run build",
+    "build": "echo 'Static files ready'",
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev"

@@ -5,7 +5,7 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
-    "build": "tsc && cp -r public dist/ || xcopy /E /I public dist\\public",
+    "build": "echo 'Static files ready - no compilation needed'",
     "start": "node dist/server.js",
     "vercel-build": "echo 'Build completed'"
   },
