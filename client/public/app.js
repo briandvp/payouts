@@ -1,5 +1,15 @@
 // API Configuration
-const API_BASE_URL = 'http://localhost:3000/api';
+// Detecta automáticamente si está en localhost o en producción
+const getApiUrl = () => {
+  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    return 'http://localhost:3000/api';
+  }
+  // En producción, usar la URL del backend desplegado
+  // Cambia esta URL por la de tu backend en producción
+  return 'https://tu-backend-url.vercel.app/api';
+};
+
+const API_BASE_URL = getApiUrl();
 
 // State
 let currentMonth = new Date().getMonth() + 1;
