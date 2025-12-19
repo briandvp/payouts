@@ -3,6 +3,18 @@ import { Transaction } from '../../domain/entities/Transaction';
 import { ITransactionRepository } from '../../ports/repositories/ITransactionRepository';
 
 /**
+ * Tipo para los registros de la base de datos
+ */
+interface TransactionRow {
+  id: number;
+  amount: string | number;
+  description: string;
+  category: string;
+  date: string;
+  created_at?: string | Date;
+}
+
+/**
  * Adaptador de Infraestructura: PostgresTransactionRepository
  * Implementa ITransactionRepository usando PostgreSQL (Neon)
  * Esta es la capa que conecta el dominio con PostgreSQL
@@ -50,9 +62,9 @@ export class PostgresTransactionRepository implements ITransactionRepository {
 
   async findAll(): Promise<Transaction[]> {
     const sql = 'SELECT * FROM transactions ORDER BY date DESC, created_at DESC';
-    const result = await this.pool.query(sql);
+    const result = await this.pool.query<TransactionRow>(sql);
     
-    return result.rows.map(row => this.mapToEntity(row));
+    return result.rows.map((row: TransactionRow) => this.mapToEntity(row));
   }
 
   async findByDateRange(startDate: Date, endDate: Date): Promise<Transaction[]> {
@@ -65,8 +77,8 @@ export class PostgresTransactionRepository implements ITransactionRepository {
     const start = startDate.toISOString().split('T')[0];
     const end = endDate.toISOString().split('T')[0];
     
-    const result = await this.pool.query(sql, [start, end]);
-    return result.rows.map(row => this.mapToEntity(row));
+    const result = await this.pool.query<TransactionRow>(sql, [start, end]);
+    return result.rows.map((row: TransactionRow) => this.mapToEntity(row));
   }
 
   async findByMonth(year: number, month: number): Promise<Transaction[]> {
@@ -122,7 +134,7 @@ export class PostgresTransactionRepository implements ITransactionRepository {
   /**
    * Mapea un registro de la base de datos a una entidad de dominio
    */
-  private mapToEntity(data: any): Transaction {
+  private mapToEntity(data: TransactionRow): Transaction {
     return Transaction.create({
       id: data.id,
       amount: parseFloat(data.amount),

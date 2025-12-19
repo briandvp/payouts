@@ -20,8 +20,14 @@ import { ReportController } from '../server/infrastructure/http/controllers/Repo
 import { createTransactionRoutes } from '../server/infrastructure/http/routes/transactionRoutes';
 import { createReportRoutes } from '../server/infrastructure/http/routes/reportRoutes';
 
-// Cargar variables de entorno
-dotenv.config();
+// Cargar variables de entorno (solo en desarrollo local)
+// En Vercel, las variables de entorno se configuran en el dashboard:
+// 1. Ve a tu proyecto en Vercel
+// 2. Settings > Environment Variables
+// 3. Agrega: DATABASE_URL, FRONTEND_URL, etc.
+if (process.env.NODE_ENV !== 'production') {
+  dotenv.config();
+}
 
 // Crear app Express
 const app = express();

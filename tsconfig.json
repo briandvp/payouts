@@ -10,7 +10,7 @@
     "resolveJsonModule": true,
     "moduleResolution": "node"
   },
-  "include": ["api/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["api/**/*", "server/**/*"],
+  "exclude": ["node_modules", "dist", "client"]
 }
 
