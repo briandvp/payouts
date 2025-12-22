@@ -93,6 +93,10 @@ body {
     color: #28a745;
 }
 
+.card-value.total-profit {
+    color: #17a2b8;
+}
+
 /* Records Section */
 .records-section {
     background: white;
@@ -221,10 +225,19 @@ body {
     font-size: 0.9em;
     cursor: pointer;
     transition: all 0.3s;
+    margin-right: 8px;
 }
 
 .btn-action:hover {
     background: #c82333;
+}
+
+.btn-action.btn-edit {
+    background: #6c757d;
+}
+
+.btn-action.btn-edit:hover {
+    background: #5a6268;
 }
 
 /* Modal */
@@ -242,13 +255,18 @@ body {
 
 .modal-content {
     background-color: white;
-    margin: 5% auto;
+    margin: auto;
     padding: 30px;
     border-radius: 12px;
     width: 90%;
     max-width: 500px;
+    max-height: 90vh;
+    overflow-y: auto;
     position: relative;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 .close {
@@ -306,7 +324,8 @@ body {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23333' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
-    padding-right: 40px;
+    padding: 12px 40px 12px 12px;
+    box-sizing: border-box;
 }
 
 .form-actions {
@@ -364,7 +383,61 @@ body {
     margin-bottom: 15px;
 }
 
-/* Responsive */
+/* Responsive - Pantallas medianas (tablets y monitores 22") */
+@media (max-width: 1920px) and (min-width: 769px) {
+    .modal-content {
+        width: 85%;
+        max-width: 480px;
+        padding: 20px;
+        max-height: 85vh;
+    }
+
+    #modal-title {
+        font-size: 1.3em;
+        margin-bottom: 12px;
+    }
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+
+    .form-group label {
+        margin-bottom: 5px;
+        font-size: 0.9em;
+    }
+
+    .form-group input {
+        padding: 9px;
+        font-size: 0.9em;
+    }
+
+    .form-group select {
+        padding: 9px 35px 9px 9px;
+        font-size: 0.9em;
+    }
+
+    .form-actions {
+        margin-top: 15px;
+    }
+
+    .btn-cancel,
+    .btn-submit {
+        padding: 9px 18px;
+        font-size: 0.9em;
+    }
+}
+
+@media (max-width: 1024px) and (min-width: 769px) {
+    .app-container {
+        padding: 15px;
+    }
+
+    .summary-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+/* Responsive - Pantallas pequeñas (móviles) */
 @media (max-width: 768px) {
     .summary-cards {
         grid-template-columns: 1fr;
@@ -397,5 +470,26 @@ body {
     .records-table th,
     .records-table td {
         padding: 10px;
+    }
+
+    .modal-content {
+        width: 95%;
+        margin: 10% auto;
+        padding: 20px;
+        max-width: none;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group input {
+        padding: 10px;
+        font-size: 0.95em;
+    }
+
+    .form-group select {
+        padding: 10px 38px 10px 10px;
+        font-size: 0.95em;
     }
 }

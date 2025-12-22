@@ -22,7 +22,7 @@
         </header>
 
         <!-- Summary Cards -->
-        <div class="summary-cards">
+        <div class="summary-cards" style="grid-template-columns: repeat(4, 1fr);">
             <div class="card">
                 <div class="card-label">Total de Registros</div>
                 <div class="card-value" id="total-registros">0</div>
@@ -34,6 +34,10 @@
             <div class="card">
                 <div class="card-label">Total Mes</div>
                 <div class="card-value total-amount" id="total-mes">$0.00</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Rentabilidad</div>
+                <div class="card-value total-profit" id="total-rentabilidad">$0.00</div>
             </div>
         </div>
 
@@ -84,6 +88,8 @@
                             <th>Descripción</th>
                             <th>Categoría</th>
                             <th>Monto</th>
+                            <th>Descuento</th>
+                            <th>Final</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
@@ -127,6 +133,10 @@
                 <div class="form-group">
                     <label for="date">Fecha:</label>
                     <input type="date" id="date" required>
+                </div>
+                <div class="form-group">
+                    <label for="discountPercentage">Descuento (%):</label>
+                    <input type="number" id="discountPercentage" step="0.01" min="0" max="100" value="0">
                 </div>
                 <div class="form-actions">
                     <button type="button" class="btn-cancel" onclick="closeModal()">Cancelar</button>

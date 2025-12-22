@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import { createObjectCsvWriter } from 'csv-writer';
 import { MonthlyReport } from '../../domain/entities/MonthlyReport';
 import { IReportGenerator } from '../../ports/report/IReportGenerator';
 
@@ -23,43 +22,56 @@ export class CsvReportGenerator implements IReportGenerator {
       }
     }
 
-    // Preparar datos para CSV
-    const csvWriter = createObjectCsvWriter({
-      path: filepath,
-      header: [
-        { id: 'id', title: 'ID' },
-        { id: 'date', title: 'Fecha' },
-        { id: 'description', title: 'Descripción' },
-        { id: 'category', title: 'Categoría' },
-        { id: 'amount', title: 'Monto' }
-      ],
-      encoding: 'utf8'
+    // Función para escapar valores CSV (manejar comillas y comas)
+    const escapeCsvValue = (value: string): string => {
+      if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+        return `"${value.replace(/"/g, '""')}"`;
+      }
+      return value;
+    };
+
+    // Función para formatear fecha en formato DD/MM/YYYY (compatible con Excel)
+    const formatDate = (date: Date): string => {
+      const day = String(date.getDate()).padStart(2, '0');
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    };
+
+    // BOM UTF-8 para que Excel reconozca correctamente los caracteres especiales
+    const BOM = '\uFEFF';
+    
+    // Construir el contenido CSV manualmente
+    const lines: string[] = [];
+    
+    // Encabezados
+    lines.push('ID,Fecha,Descripción,Categoría,Monto');
+    
+    // Datos de transacciones
+    report.transactions.forEach(transaction => {
+      const date = formatDate(transaction.date);
+      const id = String(transaction.id || '');
+      const description = escapeCsvValue(transaction.description);
+      const category = escapeCsvValue(transaction.category);
+      const amount = transaction.amount.toFixed(2);
+      
+      lines.push(`${id},${date},${description},${category},${amount}`);
     });
-
-    // Convertir transacciones a formato CSV
-    const records = report.transactions.map(transaction => ({
-      id: transaction.id || '',
-      date: transaction.date.toISOString().split('T')[0],
-      description: transaction.description,
-      category: transaction.category,
-      amount: transaction.amount.toFixed(2)
-    }));
-
-    await csvWriter.writeRecords(records);
-
-    // Agregar resumen al final del archivo
-    const summary = [
-      '',
-      'RESUMEN',
-      `Total de transacciones: ${report.getCount()}`,
-      `Total: ${report.getTotal().toFixed(2)}`,
-      '',
-      'Por categoría:',
-      ...Object.entries(report.getByCategory()).map(([category, total]) => 
-        `${category}: ${total.toFixed(2)}`
-      )
-    ].join('\n');
-
-    fs.appendFileSync(filepath, summary, 'utf8');
+    
+    // Agregar resumen
+    lines.push('');
+    lines.push('RESUMEN');
+    lines.push(`Total de transacciones: ${report.getCount()}`);
+    lines.push(`Total: ${report.getTotal().toFixed(2)}`);
+    lines.push('');
+    lines.push('Por categoría:');
+    
+    Object.entries(report.getByCategory()).forEach(([category, total]) => {
+      lines.push(`${escapeCsvValue(category)}: ${total.toFixed(2)}`);
+    });
+    
+    // Escribir archivo con BOM UTF-8
+    const content = BOM + lines.join('\n');
+    fs.writeFileSync(filepath, content, 'utf8');
   }
 }

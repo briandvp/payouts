@@ -10,15 +10,16 @@ import { dbRun, dbGet, dbAll, initializeDatabase } from './database';
 export class SqliteTransactionRepository implements ITransactionRepository {
   async save(transaction: Transaction): Promise<Transaction> {
     const sql = `
-      INSERT INTO transactions (amount, description, category, date)
-      VALUES (?, ?, ?, ?)
+      INSERT INTO transactions (amount, description, category, date, discount_percentage)
+      VALUES (?, ?, ?, ?, ?)
     `;
 
     await dbRun(sql, [
       transaction.amount,
       transaction.description,
       transaction.category,
-      transaction.date.toISOString().split('T')[0]
+      transaction.date.toISOString().split('T')[0],
+      transaction.discountPercentage
     ]);
 
     const result = await dbGet(
@@ -87,6 +88,10 @@ export class SqliteTransactionRepository implements ITransactionRepository {
       updates.push('date = ?');
       values.push(transaction.date.toISOString().split('T')[0]);
     }
+    if (transaction.discountPercentage !== undefined) {
+      updates.push('discount_percentage = ?');
+      values.push(transaction.discountPercentage);
+    }
 
     if (updates.length === 0) {
       return existing;
@@ -115,6 +120,7 @@ export class SqliteTransactionRepository implements ITransactionRepository {
       description: data.description,
       category: data.category,
       date: data.date,
+      discountPercentage: data.discount_percentage || 0,
       createdAt: data.created_at
     });
   }

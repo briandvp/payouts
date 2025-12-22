@@ -14,6 +14,7 @@ const API_BASE_URL = getApiUrl();
 let currentMonth = new Date().getMonth() + 1;
 let currentYear = new Date().getFullYear();
 let allTransactions = [];
+let editingTransactionId = null;
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -104,7 +105,7 @@ function displayTransactions(transactions) {
     if (transactions.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="5" class="empty-state">
+                <td colspan="7" class="empty-state">
                     <p>No hay registros para este mes</p>
                 </td>
             </tr>
@@ -112,19 +113,30 @@ function displayTransactions(transactions) {
         return;
     }
 
-    tbody.innerHTML = transactions.map(transaction => `
+    tbody.innerHTML = transactions.map(transaction => {
+        const discountPercentage = transaction.discountPercentage || 0;
+        const discountAmount = transaction.discountAmount || (parseFloat(transaction.amount) * discountPercentage / 100);
+        const finalAmount = transaction.finalAmount || (parseFloat(transaction.amount) - discountAmount);
+        
+        return `
         <tr>
             <td>${formatDate(transaction.date)}</td>
             <td>${transaction.description}</td>
             <td>${transaction.category}</td>
             <td><strong>$${parseFloat(transaction.amount).toFixed(2)}</strong></td>
+            <td>${discountPercentage > 0 ? `${discountPercentage.toFixed(2)}% ($${discountAmount.toFixed(2)})` : '-'}</td>
+            <td><strong>$${finalAmount.toFixed(2)}</strong></td>
             <td>
+                <button class="btn-action btn-edit" onclick="editTransaction(${transaction.id})">
+                    Editar
+                </button>
                 <button class="btn-action" onclick="deleteTransaction(${transaction.id})">
                     Eliminar
                 </button>
             </td>
         </tr>
-    `).join('');
+    `;
+    }).join('');
 }
 
 // Update summary cards
@@ -141,37 +153,101 @@ function updateSummaryCards() {
     
     document.getElementById('registros-mes').textContent = monthTransactions.length;
     
-    const monthTotal = monthTransactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    const monthTotal = monthTransactions.reduce((sum, t) => {
+        const finalAmount = t.finalAmount || (parseFloat(t.amount) - (t.discountAmount || 0));
+        return sum + finalAmount;
+    }, 0);
     document.getElementById('total-mes').textContent = `$${monthTotal.toFixed(2)}`;
+    
+    const totalProfit = monthTransactions.reduce((sum, t) => {
+        const discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
+        return sum + discountAmount;
+    }, 0);
+    document.getElementById('total-rentabilidad').textContent = `$${totalProfit.toFixed(2)}`;
 }
 
 // Update monthly summary
 function updateMonthlySummary(transactions) {
     document.getElementById('registros-mes').textContent = transactions.length;
-    const total = transactions.reduce((sum, t) => sum + parseFloat(t.amount), 0);
+    const total = transactions.reduce((sum, t) => {
+        const finalAmount = t.finalAmount || (parseFloat(t.amount) - (t.discountAmount || 0));
+        return sum + finalAmount;
+    }, 0);
     document.getElementById('total-mes').textContent = `$${total.toFixed(2)}`;
+    
+    const totalProfit = transactions.reduce((sum, t) => {
+        const discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
+        return sum + discountAmount;
+    }, 0);
+    document.getElementById('total-rentabilidad').textContent = `$${totalProfit.toFixed(2)}`;
 }
 
-// Create new transaction
+// Edit transaction
+async function editTransaction(id) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/transactions/${id}`);
+        if (!response.ok) {
+            showMessage('Error al cargar la transacción', 'error');
+            return;
+        }
+        
+        const transaction = await response.json();
+        editingTransactionId = id;
+        
+        // Llenar el formulario con los datos de la transacción
+        document.getElementById('amount').value = transaction.amount;
+        document.getElementById('description').value = transaction.description;
+        document.getElementById('category').value = transaction.category;
+        document.getElementById('date').value = transaction.date.split('T')[0];
+        document.getElementById('discountPercentage').value = transaction.discountPercentage || 0;
+        
+        // Cambiar el título del modal
+        document.getElementById('modal-title').textContent = 'Editar Registro';
+        
+        // Abrir el modal
+        openModal();
+    } catch (error) {
+        showMessage('No se pudo conectar con el servidor', 'error');
+    }
+}
+
+// Create or update transaction
 async function createTransaction() {
     const formData = {
         amount: parseFloat(document.getElementById('amount').value),
         description: document.getElementById('description').value,
         category: document.getElementById('category').value,
-        date: document.getElementById('date').value
+        date: document.getElementById('date').value,
+        discountPercentage: parseFloat(document.getElementById('discountPercentage').value) || 0
     };
 
     try {
-        const response = await fetch(`${API_BASE_URL}/transactions`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(formData)
-        });
+        let response;
+        if (editingTransactionId) {
+            // Actualizar transacción existente
+            response = await fetch(`${API_BASE_URL}/transactions/${editingTransactionId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+        } else {
+            // Crear nueva transacción
+            response = await fetch(`${API_BASE_URL}/transactions`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            });
+        }
 
         if (response.ok) {
-            showMessage('Transacción creada correctamente', 'success');
+            const message = editingTransactionId 
+                ? 'Transacción actualizada correctamente' 
+                : 'Transacción creada correctamente';
+            showMessage(message, 'success');
             // Cerrar el modal después de 1.5 segundos
             setTimeout(() => {
                 closeModal();
@@ -179,7 +255,10 @@ async function createTransaction() {
             }, 1500);
         } else {
             const error = await response.json();
-            showMessage(error.error || 'Error al crear la transacción', 'error');
+            const errorMessage = editingTransactionId 
+                ? 'Error al actualizar la transacción' 
+                : 'Error al crear la transacción';
+            showMessage(error.error || errorMessage, 'error');
         }
     } catch (error) {
         showMessage('No se pudo conectar con el servidor', 'error');
@@ -231,12 +310,15 @@ async function exportReport(format) {
 function openModal() {
     const modal = document.getElementById('modal');
     modal.style.display = 'block';
-    document.getElementById('modal-title').textContent = 'Nuevo Registro';
-    document.getElementById('modal-body').innerHTML = '';
-    // Resetear el formulario
-    document.getElementById('transaction-form').reset();
-    document.getElementById('date').value = new Date().toISOString().split('T')[0];
-    document.getElementById('category').value = '';
+    if (!editingTransactionId) {
+        document.getElementById('modal-title').textContent = 'Nuevo Registro';
+        document.getElementById('modal-body').innerHTML = '';
+        // Resetear el formulario solo si no estamos editando
+        document.getElementById('transaction-form').reset();
+        document.getElementById('date').value = new Date().toISOString().split('T')[0];
+        document.getElementById('category').value = '';
+        document.getElementById('discountPercentage').value = 0;
+    }
 }
 
 function closeModal() {
@@ -245,7 +327,9 @@ function closeModal() {
     document.getElementById('transaction-form').reset();
     document.getElementById('date').value = new Date().toISOString().split('T')[0];
     document.getElementById('category').value = '';
+    document.getElementById('discountPercentage').value = 0;
     document.getElementById('modal-body').innerHTML = '';
+    editingTransactionId = null; // Resetear el ID de edición
 }
 
 // Utility functions

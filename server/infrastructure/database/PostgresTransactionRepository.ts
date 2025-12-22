@@ -11,6 +11,7 @@ interface TransactionRow {
   description: string;
   category: string;
   date: string;
+  discount_percentage?: string | number;
   created_at?: string | Date;
 }
 
@@ -38,8 +39,8 @@ export class PostgresTransactionRepository implements ITransactionRepository {
 
   async save(transaction: Transaction): Promise<Transaction> {
     const sql = `
-      INSERT INTO transactions (amount, description, category, date)
-      VALUES ($1, $2, $3, $4)
+      INSERT INTO transactions (amount, description, category, date, discount_percentage)
+      VALUES ($1, $2, $3, $4, $5)
       RETURNING *
     `;
 
@@ -47,7 +48,8 @@ export class PostgresTransactionRepository implements ITransactionRepository {
       transaction.amount,
       transaction.description,
       transaction.category,
-      transaction.date.toISOString().split('T')[0]
+      transaction.date.toISOString().split('T')[0],
+      transaction.discountPercentage
     ]);
 
     return this.mapToEntity(result.rows[0]);
@@ -113,6 +115,10 @@ export class PostgresTransactionRepository implements ITransactionRepository {
       updates.push(`date = $${paramIndex++}`);
       values.push(transaction.date.toISOString().split('T')[0]);
     }
+    if (transaction.discountPercentage !== undefined) {
+      updates.push(`discount_percentage = $${paramIndex++}`);
+      values.push(transaction.discountPercentage);
+    }
 
     if (updates.length === 0) {
       return existing;
@@ -141,6 +147,9 @@ export class PostgresTransactionRepository implements ITransactionRepository {
       description: data.description,
       category: data.category,
       date: data.date,
+      discountPercentage: data.discount_percentage 
+        ? (typeof data.discount_percentage === 'string' ? parseFloat(data.discount_percentage) : data.discount_percentage)
+        : 0,
       createdAt: data.created_at
     });
   }
@@ -168,8 +177,15 @@ export class PostgresTransactionRepository implements ITransactionRepository {
           description TEXT NOT NULL,
           category TEXT NOT NULL,
           date DATE NOT NULL,
+          discount_percentage DECIMAL(5, 2) DEFAULT 0,
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
+      `);
+      
+      // Agregar columna discount_percentage si no existe (para bases de datos existentes)
+      await pool.query(`
+        ALTER TABLE transactions 
+        ADD COLUMN IF NOT EXISTS discount_percentage DECIMAL(5, 2) DEFAULT 0
       `);
       
       console.log('✅ Base de datos PostgreSQL (Neon) inicializada correctamente');

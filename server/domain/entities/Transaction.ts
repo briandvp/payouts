@@ -10,6 +10,7 @@ export class Transaction {
     public readonly description: string,
     public readonly category: string,
     public readonly date: Date,
+    public readonly discountPercentage: number = 0,
     public readonly createdAt?: Date
   ) {
     this.validate();
@@ -31,6 +32,25 @@ export class Transaction {
     if (isNaN(this.date.getTime())) {
       throw new Error('La fecha es inválida');
     }
+
+    if (this.discountPercentage < 0 || this.discountPercentage > 100) {
+      throw new Error('El porcentaje de descuento debe estar entre 0 y 100');
+    }
+  }
+
+  /**
+   * Calcula el monto con descuento aplicado
+   */
+  getFinalAmount(): number {
+    const discount = (this.amount * this.discountPercentage) / 100;
+    return this.amount - discount;
+  }
+
+  /**
+   * Calcula el monto del descuento
+   */
+  getDiscountAmount(): number {
+    return (this.amount * this.discountPercentage) / 100;
   }
 
   /**
@@ -50,6 +70,7 @@ export class Transaction {
     description: string;
     category: string;
     date: string | Date;
+    discountPercentage?: number;
     createdAt?: string | Date;
   }): Transaction {
     const date = typeof data.date === 'string' ? new Date(data.date) : data.date;
@@ -63,6 +84,7 @@ export class Transaction {
       data.description,
       data.category,
       date,
+      data.discountPercentage ?? 0,
       createdAt
     );
   }
@@ -76,6 +98,9 @@ export class Transaction {
     description: string;
     category: string;
     date: string;
+    discountPercentage: number;
+    finalAmount: number;
+    discountAmount: number;
     createdAt?: string;
   } {
     return {
@@ -84,6 +109,9 @@ export class Transaction {
       description: this.description,
       category: this.category,
       date: this.date.toISOString().split('T')[0],
+      discountPercentage: this.discountPercentage,
+      finalAmount: this.getFinalAmount(),
+      discountAmount: this.getDiscountAmount(),
       createdAt: this.createdAt?.toISOString()
     };
   }
