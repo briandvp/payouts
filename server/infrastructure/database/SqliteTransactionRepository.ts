@@ -10,8 +10,8 @@ import { dbRun, dbGet, dbAll, initializeDatabase } from './database';
 export class SqliteTransactionRepository implements ITransactionRepository {
   async save(transaction: Transaction): Promise<Transaction> {
     const sql = `
-      INSERT INTO transactions (amount, description, category, date, discount_percentage)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO transactions (amount, description, category, date, discount_percentage, details)
+      VALUES (?, ?, ?, ?, ?, ?)
     `;
 
     await dbRun(sql, [
@@ -19,7 +19,8 @@ export class SqliteTransactionRepository implements ITransactionRepository {
       transaction.description,
       transaction.category,
       transaction.date.toISOString().split('T')[0],
-      transaction.discountPercentage
+      transaction.discountPercentage,
+      transaction.details ? JSON.stringify(transaction.details) : null
     ]);
 
     const result = await dbGet(
@@ -92,6 +93,10 @@ export class SqliteTransactionRepository implements ITransactionRepository {
       updates.push('discount_percentage = ?');
       values.push(transaction.discountPercentage);
     }
+    if (transaction.details !== undefined) {
+      updates.push('details = ?');
+      values.push(transaction.details ? JSON.stringify(transaction.details) : null);
+    }
 
     if (updates.length === 0) {
       return existing;
@@ -114,6 +119,15 @@ export class SqliteTransactionRepository implements ITransactionRepository {
    * Mapea un registro de la base de datos a una entidad de dominio
    */
   private mapToEntity(data: any): Transaction {
+    let details = null;
+    if (data.details) {
+      try {
+        details = typeof data.details === 'string' ? JSON.parse(data.details) : data.details;
+      } catch (e) {
+        console.warn('Error parsing transaction details:', e);
+      }
+    }
+    
     return Transaction.create({
       id: data.id,
       amount: data.amount,
@@ -121,6 +135,7 @@ export class SqliteTransactionRepository implements ITransactionRepository {
       category: data.category,
       date: data.date,
       discountPercentage: data.discount_percentage || 0,
+      details: details,
       createdAt: data.created_at
     });
   }

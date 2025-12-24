@@ -16,6 +16,7 @@ export class UpdateTransactionUseCase {
       category?: string;
       date?: string | Date;
       discountPercentage?: number;
+      details?: any;
     }
   ): Promise<Transaction | null> {
     const existing = await this.transactionRepository.findById(id);
@@ -32,6 +33,7 @@ export class UpdateTransactionUseCase {
       category: input.category ?? existing.category,
       date: input.date ?? existing.date,
       discountPercentage: input.discountPercentage !== undefined ? input.discountPercentage : existing.discountPercentage,
+      details: input.details !== undefined ? input.details : existing.details,
       createdAt: existing.createdAt
     });
 

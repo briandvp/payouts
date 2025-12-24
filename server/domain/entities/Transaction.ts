@@ -11,6 +11,7 @@ export class Transaction {
     public readonly category: string,
     public readonly date: Date,
     public readonly discountPercentage: number = 0,
+    public readonly details?: any, // JSON field for additional details (products, taxes, client info, etc.)
     public readonly createdAt?: Date
   ) {
     this.validate();
@@ -71,6 +72,7 @@ export class Transaction {
     category: string;
     date: string | Date;
     discountPercentage?: number;
+    details?: any;
     createdAt?: string | Date;
   }): Transaction {
     const date = typeof data.date === 'string' ? new Date(data.date) : data.date;
@@ -85,6 +87,7 @@ export class Transaction {
       data.category,
       date,
       data.discountPercentage ?? 0,
+      data.details,
       createdAt
     );
   }
@@ -101,6 +104,7 @@ export class Transaction {
     discountPercentage: number;
     finalAmount: number;
     discountAmount: number;
+    details?: any;
     createdAt?: string;
   } {
     return {
@@ -112,6 +116,7 @@ export class Transaction {
       discountPercentage: this.discountPercentage,
       finalAmount: this.getFinalAmount(),
       discountAmount: this.getDiscountAmount(),
+      details: this.details,
       createdAt: this.createdAt?.toISOString()
     };
   }

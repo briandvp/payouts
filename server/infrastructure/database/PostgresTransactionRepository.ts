@@ -39,8 +39,8 @@ export class PostgresTransactionRepository implements ITransactionRepository {
 
   async save(transaction: Transaction): Promise<Transaction> {
     const sql = `
-      INSERT INTO transactions (amount, description, category, date, discount_percentage)
-      VALUES ($1, $2, $3, $4, $5)
+      INSERT INTO transactions (amount, description, category, date, discount_percentage, details)
+      VALUES ($1, $2, $3, $4, $5, $6)
       RETURNING *
     `;
 
@@ -49,7 +49,8 @@ export class PostgresTransactionRepository implements ITransactionRepository {
       transaction.description,
       transaction.category,
       transaction.date.toISOString().split('T')[0],
-      transaction.discountPercentage
+      transaction.discountPercentage,
+      transaction.details ? JSON.stringify(transaction.details) : null
     ]);
 
     return this.mapToEntity(result.rows[0]);
@@ -119,6 +120,10 @@ export class PostgresTransactionRepository implements ITransactionRepository {
       updates.push(`discount_percentage = $${paramIndex++}`);
       values.push(transaction.discountPercentage);
     }
+    if (transaction.details !== undefined) {
+      updates.push(`details = $${paramIndex++}`);
+      values.push(transaction.details ? JSON.stringify(transaction.details) : null);
+    }
 
     if (updates.length === 0) {
       return existing;
@@ -141,6 +146,15 @@ export class PostgresTransactionRepository implements ITransactionRepository {
    * Mapea un registro de la base de datos a una entidad de dominio
    */
   private mapToEntity(data: TransactionRow): Transaction {
+    let details = null;
+    if (data.details) {
+      try {
+        details = typeof data.details === 'string' ? JSON.parse(data.details) : data.details;
+      } catch (e) {
+        console.warn('Error parsing transaction details:', e);
+      }
+    }
+    
     return Transaction.create({
       id: data.id,
       amount: typeof data.amount === 'string' ? parseFloat(data.amount) : data.amount,
@@ -150,6 +164,7 @@ export class PostgresTransactionRepository implements ITransactionRepository {
       discountPercentage: data.discount_percentage 
         ? (typeof data.discount_percentage === 'string' ? parseFloat(data.discount_percentage) : data.discount_percentage)
         : 0,
+      details: details,
       createdAt: data.created_at
     });
   }
@@ -178,14 +193,20 @@ export class PostgresTransactionRepository implements ITransactionRepository {
           category TEXT NOT NULL,
           date DATE NOT NULL,
           discount_percentage DECIMAL(5, 2) DEFAULT 0,
+          details JSONB,
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
       `);
       
-      // Agregar columna discount_percentage si no existe (para bases de datos existentes)
+      // Agregar columnas si no existen (para bases de datos existentes)
       await pool.query(`
         ALTER TABLE transactions 
         ADD COLUMN IF NOT EXISTS discount_percentage DECIMAL(5, 2) DEFAULT 0
+      `);
+      
+      await pool.query(`
+        ALTER TABLE transactions 
+        ADD COLUMN IF NOT EXISTS details JSONB
       `);
       
       console.log('✅ Base de datos PostgreSQL (Neon) inicializada correctamente');

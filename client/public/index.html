@@ -370,7 +370,15 @@
                 </div>
                 <div class="form-group">
                     <label for="description">Descripción:</label>
-                    <input type="text" id="description" required>
+                    <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
+                        <input type="text" id="description" required style="flex: 1;">
+                        <button type="button" class="btn-action" onclick="openPasteSummaryModal()" style="background: #667eea; color: white; white-space: nowrap;">
+                            📋 Pegar Resumen
+                        </button>
+                    </div>
+                    <small style="color: #666; font-size: 0.85em; display: block; margin-top: 0.25rem;">
+                        O usa el botón "Pegar Resumen" para procesar automáticamente un resumen de compra completo
+                    </small>
                 </div>
                 <div class="form-group">
                     <label for="category">Categoría:</label>
@@ -382,6 +390,7 @@
                         <option value="Materiales">Materiales</option>
                         <option value="Salud">Salud</option>
                         <option value="Construcción">Construcción</option>
+                        <option value="__CREATE_CATEGORY__" style="color: #667eea; font-weight: 500;">➕ Crear categoría</option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -619,6 +628,205 @@
             <div class="config-actions">
                 <button type="button" class="btn-cancel" onclick="closeConfigModal()">Cerrar</button>
                 <button type="button" class="btn-submit" onclick="saveConfig()">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para crear nueva categoría -->
+    <div id="create-category-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 500px;">
+            <span class="close" id="close-create-category-modal">&times;</span>
+            <h3>Crear Nueva Categoría</h3>
+            
+            <form id="create-category-form" style="margin-top: 1.5rem;">
+                <div class="form-group">
+                    <label for="new-category-name">Nombre de la categoría:</label>
+                    <input 
+                        type="text" 
+                        id="new-category-name" 
+                        class="form-input" 
+                        placeholder="Ej: Entretenimiento, Ropa, etc."
+                        required
+                        autofocus
+                    >
+                    <small style="color: #666; font-size: 0.85em; display: block; margin-top: 0.25rem;">
+                        Ingresa el nombre de la nueva categoría
+                    </small>
+                </div>
+                
+                <div class="form-actions" style="margin-top: 1.5rem;">
+                    <button type="button" class="btn-cancel" id="cancel-create-category-btn">Cancelar</button>
+                    <button type="submit" class="btn-submit">Crear Categoría</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para gestionar categorías -->
+    <div id="categories-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 600px;">
+            <span class="close" id="close-categories-modal">&times;</span>
+            <h3>Gestión de Categorías</h3>
+            
+            <!-- Buscar categoría -->
+            <div style="margin-bottom: 1.5rem; margin-top: 1.5rem;">
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">🔍 Buscar Categoría:</label>
+                <input 
+                    type="text" 
+                    id="search-category-input" 
+                    class="form-input" 
+                    placeholder="Buscar por nombre de categoría..."
+                    style="width: 100%;"
+                >
+            </div>
+
+            <!-- Lista de categorías -->
+            <div>
+                <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">Categorías Disponibles:</label>
+                <div id="categories-list" style="
+                    max-height: 400px;
+                    overflow-y: auto;
+                    border: 1px solid #ddd;
+                    border-radius: 8px;
+                    padding: 1rem;
+                ">
+                    <!-- Las categorías se cargarán dinámicamente aquí -->
+                </div>
+            </div>
+
+            <div style="margin-top: 1.5rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                <button type="button" class="btn-cancel" id="close-categories-modal-btn">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmación de categoría creada -->
+    <div id="category-success-modal" class="modal" onclick="event.stopPropagation()" style="display: none; z-index: 10001;">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 450px; text-align: center; position: relative;">
+            <span class="close" onclick="closeCategorySuccessModal()" style="position: absolute; top: 10px; right: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer; line-height: 1;">&times;</span>
+            <div style="padding: 2rem;">
+                <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
+                <h3 style="margin-bottom: 0.5rem; color: #28a745; font-size: 1.5em;">¡Categoría Creada!</h3>
+                <p style="color: #666; margin-bottom: 1.5rem; font-size: 1.1em;">
+                    La categoría <strong id="success-category-name" style="color: #667eea; font-size: 1.2em;"></strong> ha sido creada exitosamente.
+                </p>
+                <button type="button" class="btn-submit" id="close-success-modal-btn" style="width: 100%; padding: 12px; font-size: 1em;">
+                    Perfecto
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalles de Transacción -->
+    <div id="transaction-details-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+            <span class="close" onclick="closeTransactionDetailsModal()">&times;</span>
+            <h3 id="details-modal-title">Detalles de Transacción</h3>
+            <div id="transaction-details-content" style="margin-top: 1.5rem;">
+                <!-- Contenido se carga dinámicamente -->
+            </div>
+            <div class="form-actions" style="margin-top: 1.5rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                <button type="button" class="btn-action" onclick="exportTransactionToExcel()" id="btn-export-excel">
+                    📊 Exportar Excel
+                </button>
+                <button type="button" class="btn-action" onclick="exportTransactionToPDF()" id="btn-export-pdf">
+                    📄 Exportar PDF
+                </button>
+                <button type="button" class="btn-action" onclick="printTransactionDetails()" id="btn-print">
+                    🖨️ Imprimir
+                </button>
+                <button type="button" class="btn-cancel" onclick="closeTransactionDetailsModal()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Importación Masiva -->
+    <div id="import-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 700px;">
+            <span class="close" onclick="closeImportModal()">&times;</span>
+            <h3>Importar Transacciones</h3>
+            <div style="margin-top: 1.5rem;">
+                <p style="margin-bottom: 1rem; color: #666;">
+                    Puedes importar múltiples transacciones desde un archivo JSON. 
+                    El formato debe ser un array de objetos con los siguientes campos:
+                </p>
+                <div style="background: #f5f5f5; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-family: monospace; font-size: 0.9em;">
+                    <pre>[
+  {
+    "amount": 107796.17,
+    "description": "Compra Diarco - Cliente...",
+    "category": "diarco",
+    "date": "2025-12-24",
+    "discountPercentage": 0,
+    "details": {
+      "client": "Gamarra Mamani Martha",
+      "dni": "93964259",
+      "paymentMethod": "Mercado Pago",
+      "paymentNumber": "139331481128",
+      "itemsCount": 46,
+      "products": [...],
+      "taxes": {...},
+      "totalDiscount": 4919.40
+    }
+  }
+]</pre>
+                </div>
+                <div class="form-group">
+                    <label for="import-file">Seleccionar archivo JSON:</label>
+                    <input type="file" id="import-file" accept=".json" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label for="import-text">O pegar JSON aquí:</label>
+                    <textarea id="import-text" class="form-input" rows="10" placeholder='Pega aquí el JSON con las transacciones...' style="font-family: monospace; font-size: 0.9em;"></textarea>
+                </div>
+                <div id="import-preview" style="margin-top: 1rem; display: none;">
+                    <h4>Vista previa:</h4>
+                    <div id="import-preview-content" style="background: #f5f5f5; padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+            <div class="form-actions" style="margin-top: 1.5rem;">
+                <button type="button" class="btn-cancel" onclick="closeImportModal()">Cancelar</button>
+                <button type="button" class="btn-submit" onclick="processImport()" id="btn-import-submit">Importar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para Pegar Resumen de Compra -->
+    <div id="paste-summary-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 800px;">
+            <span class="close" onclick="closePasteSummaryModal()">&times;</span>
+            <h3>Pegar Resumen de Compra</h3>
+            <div style="margin-top: 1.5rem;">
+                <p style="margin-bottom: 1rem; color: #666;">
+                    Pega aquí el resumen completo de la compra. El sistema extraerá automáticamente toda la información.
+                </p>
+                <div style="background: #e3f2fd; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9em;">
+                    <strong>📋 Formato esperado (puedes pegar todo o solo partes):</strong>
+                    <pre style="background: white; padding: 0.5rem; border-radius: 4px; margin-top: 0.5rem; font-size: 0.85em; overflow-x: auto;">Resumen de Compra
+Fecha: 24/12/2025
+Cliente: Nombre Apellido (DNI 12345678)
+Total a Pagar: $107.796,17
+Medio de Pago: Mercado Pago (Nro: 123456)
+Cantidad de Artículos: 46 unidades
+
+Lista de Productos:
+Producto 1 (x2) – $8.199,00 c/u
+Producto 2 (x1) – $5.000,00
+...</pre>
+                    <p style="margin: 0.5rem 0 0 0; font-size: 0.85em;">💡 <strong>Tip:</strong> Puedes pegar solo la lista de productos y el sistema calculará el total automáticamente.</p>
+                </div>
+                <div class="form-group">
+                    <label for="paste-summary-text">Resumen de Compra:</label>
+                    <textarea id="paste-summary-text" class="form-input" rows="15" placeholder="Pega aquí el resumen completo de la compra..."></textarea>
+                </div>
+                <div id="parsed-summary-preview" style="margin-top: 1rem; display: none;">
+                    <h4 style="margin-bottom: 0.5rem;">Vista Previa de Datos Extraídos:</h4>
+                    <div id="parsed-summary-content" style="background: #f8f9fa; padding: 1rem; border-radius: 8px; max-height: 400px; overflow-y: auto; font-size: 0.9em;"></div>
+                </div>
+            </div>
+            <div class="form-actions" style="margin-top: 1.5rem;">
+                <button type="button" class="btn-cancel" onclick="closePasteSummaryModal()">Cancelar</button>
+                <button type="button" class="btn-submit" onclick="processPastedSummary()" id="btn-process-summary" disabled>Procesar y Rellenar Formulario</button>
             </div>
         </div>
     </div>

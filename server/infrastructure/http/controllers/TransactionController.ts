@@ -20,7 +20,7 @@ export class TransactionController {
 
   async create(req: Request, res: Response): Promise<void> {
     try {
-      const { amount, description, category, date, discountPercentage } = req.body;
+      const { amount, description, category, date, discountPercentage, details } = req.body;
 
       if (!amount || !description || !category || !date) {
         res.status(400).json({ 
@@ -34,7 +34,8 @@ export class TransactionController {
         description,
         category,
         date,
-        discountPercentage: discountPercentage !== undefined ? parseFloat(discountPercentage) : 0
+        discountPercentage: discountPercentage !== undefined ? parseFloat(discountPercentage) : 0,
+        details: details
       });
 
       res.status(201).json(transaction.toPlainObject());
@@ -71,14 +72,15 @@ export class TransactionController {
   async update(req: Request, res: Response): Promise<void> {
     try {
       const id = parseInt(req.params.id);
-      const { amount, description, category, date, discountPercentage } = req.body;
+      const { amount, description, category, date, discountPercentage, details } = req.body;
 
       const transaction = await this.updateUseCase.execute(id, {
         amount: amount !== undefined ? parseFloat(amount) : undefined,
         description,
         category,
         date,
-        discountPercentage: discountPercentage !== undefined ? parseFloat(discountPercentage) : undefined
+        discountPercentage: discountPercentage !== undefined ? parseFloat(discountPercentage) : undefined,
+        details: details !== undefined ? details : undefined
       });
 
       if (!transaction) {

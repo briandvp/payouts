@@ -29,16 +29,22 @@ export const initializeDatabase = async (): Promise<void> => {
           category TEXT NOT NULL,
           date TEXT NOT NULL,
           discount_percentage REAL DEFAULT 0,
+          details TEXT,
           created_at DATETIME DEFAULT CURRENT_TIMESTAMP
         )
       `, (err) => {
         if (err) {
           reject(err);
         } else {
-          // Agregar columna discount_percentage si no existe (para bases de datos existentes)
+          // Agregar columnas si no existen (para bases de datos existentes)
           db.run(`
             ALTER TABLE transactions 
             ADD COLUMN discount_percentage REAL DEFAULT 0
+          `, () => {});
+          
+          db.run(`
+            ALTER TABLE transactions 
+            ADD COLUMN details TEXT
           `, () => {
             console.log('✅ Base de datos inicializada correctamente');
             resolve();

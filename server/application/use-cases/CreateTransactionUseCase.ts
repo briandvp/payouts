@@ -15,6 +15,7 @@ export class CreateTransactionUseCase {
     category: string;
     date: string | Date;
     discountPercentage?: number;
+    details?: any;
   }): Promise<Transaction> {
     // Crear la entidad de dominio (valida reglas de negocio)
     const transaction = Transaction.create({
@@ -22,7 +23,8 @@ export class CreateTransactionUseCase {
       description: input.description,
       category: input.category,
       date: input.date,
-      discountPercentage: input.discountPercentage ?? 0
+      discountPercentage: input.discountPercentage ?? 0,
+      details: input.details
     });
 
     // Persistir usando el repositorio (puerto)

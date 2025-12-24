@@ -19,6 +19,9 @@ let previousTransactionData = null; // Para guardar datos antes de editar
 let editingSwapId = null; // Para editar swaps
 let previousSwapData = null; // Para guardar datos de swap antes de editar
 
+// Default categories (no se pueden eliminar)
+const DEFAULT_CATEGORIES = ['Alimentos', 'Transporte', 'Servicios', 'Materiales', 'Salud', 'Construcción'];
+
 // Pagination state
 const paginationState = {
     inicio: { currentPage: 1, itemsPerPage: 10, searchTerm: '' },
@@ -137,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupNavigation();
     loadTransactions();
     updateSummaryCards();
+    initializeCategories(); // Initialize category management
 });
 
 // Initialize date filters with current date
@@ -433,11 +437,19 @@ function setupEventListeners() {
         await createTransaction();
     });
 
-    // Category change - mostrar/ocultar campos de construcción
+    // Category change - mostrar/ocultar campos de construcción y manejar crear categoría
     const categorySelect = document.getElementById('category');
     if (categorySelect) {
         categorySelect.addEventListener('change', (e) => {
-            toggleConstructionFields(e.target.value === 'Construcción');
+            const selectedValue = e.target.value;
+            
+            // Si se selecciona "Crear categoría", abrir el modal
+            if (selectedValue === '__CREATE_CATEGORY__') {
+                e.target.value = ''; // Resetear el select
+                openCreateCategoryModal();
+            } else {
+                toggleConstructionFields(selectedValue === 'Construcción');
+            }
         });
     }
 
@@ -811,6 +823,9 @@ function displayTransactions(transactions) {
             <td>${discountPercentage > 0 ? `${discountPercentage.toFixed(2)}% ($${discountAmount.toFixed(2)})` : '-'}</td>
             <td><strong>$${finalAmount.toFixed(2)}</strong></td>
             <td>
+                <button class="btn-action" onclick="viewTransactionDetails(${transaction.id})" style="background: #667eea; color: white;">
+                    📋 Detalles
+                </button>
                 <button class="btn-action btn-edit" onclick="editTransaction(${transaction.id})">
                     Editar
                 </button>
@@ -844,7 +859,24 @@ function updateSummaryCards() {
     document.getElementById('total-mes').textContent = `$${monthTotal.toFixed(2)}`;
     
     const totalProfit = monthTransactions.reduce((sum, t) => {
-        const discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
+        // Descuento a nivel de transacción
+        let discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
+        
+        // Descuentos de productos individuales (en details)
+        if (t.details && t.details.products && Array.isArray(t.details.products)) {
+            const productDiscounts = t.details.products.reduce((productSum, p) => {
+                const discount = p.discount || 0;
+                const quantity = p.quantity || 1;
+                return productSum + (discount * quantity);
+            }, 0);
+            discountAmount += productDiscounts;
+        }
+        
+        // También verificar si hay totalDiscount en details
+        if (t.details && t.details.totalDiscount) {
+            discountAmount += t.details.totalDiscount;
+        }
+        
         return sum + discountAmount;
     }, 0);
     document.getElementById('total-rentabilidad').textContent = `$${totalProfit.toFixed(2)}`;
@@ -860,7 +892,24 @@ function updateMonthlySummary(transactions) {
     document.getElementById('total-mes').textContent = `$${total.toFixed(2)}`;
     
     const totalProfit = transactions.reduce((sum, t) => {
-        const discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
+        // Descuento a nivel de transacción
+        let discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
+        
+        // Descuentos de productos individuales (en details)
+        if (t.details && t.details.products && Array.isArray(t.details.products)) {
+            const productDiscounts = t.details.products.reduce((productSum, p) => {
+                const discount = p.discount || 0;
+                const quantity = p.quantity || 1;
+                return productSum + (discount * quantity);
+            }, 0);
+            discountAmount += productDiscounts;
+        }
+        
+        // También verificar si hay totalDiscount en details
+        if (t.details && t.details.totalDiscount) {
+            discountAmount += t.details.totalDiscount;
+        }
+        
         return sum + discountAmount;
     }, 0);
     document.getElementById('total-rentabilidad').textContent = `$${totalProfit.toFixed(2)}`;
@@ -930,6 +979,13 @@ async function createTransaction() {
         date: document.getElementById('date').value,
         discountPercentage: parseFloat(document.getElementById('discountPercentage').value) || 0
     };
+    
+    // Add parsed details if available (from paste summary)
+    if (window.parsedSummaryDetails) {
+        formData.details = window.parsedSummaryDetails;
+        // Clear after use
+        window.parsedSummaryDetails = null;
+    }
 
     try {
         let response;
@@ -2526,5 +2582,1734 @@ async function exportStatisticsPDF() {
         alert('Error al exportar a PDF');
     }
 }
+
+// ==================== Categories Management ====================
+
+// Load custom categories from localStorage
+function loadCustomCategories() {
+    const savedCategories = localStorage.getItem('customCategories');
+    if (savedCategories) {
+        try {
+            return JSON.parse(savedCategories);
+        } catch (e) {
+            console.error('Error parsing custom categories:', e);
+            return [];
+        }
+    }
+    return [];
+}
+
+// Save custom categories to localStorage
+function saveCustomCategories(categories) {
+    localStorage.setItem('customCategories', JSON.stringify(categories));
+}
+
+// Get all categories (default + custom)
+function getAllCategories() {
+    return [...DEFAULT_CATEGORIES, ...loadCustomCategories()];
+}
+
+// Check if a category is default (cannot be deleted)
+function isDefaultCategory(categoryName) {
+    return DEFAULT_CATEGORIES.some(cat => 
+        cat.toLowerCase() === categoryName.toLowerCase()
+    );
+}
+
+// Add a new category
+function addCategory(categoryName) {
+    console.log('[CATEGORY] Iniciando creación de categoría');
+    console.log('[CATEGORY] Nombre recibido:', categoryName);
+    
+    if (!categoryName || !categoryName.trim()) {
+        console.log('[CATEGORY] ❌ Error: Nombre vacío');
+        showMessage('El nombre de la categoría no puede estar vacío', 'error');
+        return false;
+    }
+    
+    const trimmedName = categoryName.trim();
+    console.log('[CATEGORY] Nombre procesado:', trimmedName);
+    
+    const allCategories = getAllCategories();
+    console.log('[CATEGORY] Categorías actuales:', allCategories);
+    
+    // Check if category already exists (case-insensitive)
+    const categoryExists = allCategories.some(cat => 
+        cat.toLowerCase() === trimmedName.toLowerCase()
+    );
+    
+    if (categoryExists) {
+        console.log('[CATEGORY] ❌ Error: Categoría ya existe');
+        showMessage('Esta categoría ya existe', 'error');
+        return false;
+    }
+    
+    // Add new category to custom categories
+    const customCategories = loadCustomCategories();
+    console.log('[CATEGORY] Categorías personalizadas antes:', customCategories);
+    customCategories.push(trimmedName);
+    console.log('[CATEGORY] Categorías personalizadas después:', customCategories);
+    
+    saveCustomCategories(customCategories);
+    console.log('[CATEGORY] ✅ Categoría guardada en localStorage');
+    
+    // Verify it was saved
+    const verifyCategories = loadCustomCategories();
+    console.log('[CATEGORY] Verificación - categorías cargadas:', verifyCategories);
+    
+    // Update UI
+    updateCategoriesList();
+    updateCategorySelect();
+    console.log('[CATEGORY] ✅ UI actualizada');
+    
+    // Return true - the success popup will be shown by the form handler
+    // after closing the create category modal
+    return true;
+}
+
+// Delete a category (only custom categories)
+function deleteCategory(categoryName) {
+    if (isDefaultCategory(categoryName)) {
+        showMessage('No se pueden eliminar las categorías predeterminadas', 'error');
+        return false;
+    }
+    
+    const customCategories = loadCustomCategories();
+    
+    // Check if category is in use
+    const categoryInUse = allTransactions.some(t => 
+        t.category && t.category.toLowerCase() === categoryName.toLowerCase()
+    );
+    
+    if (categoryInUse) {
+        const count = allTransactions.filter(t => 
+            t.category && t.category.toLowerCase() === categoryName.toLowerCase()
+        ).length;
+        if (!confirm(`La categoría "${categoryName}" está siendo usada en ${count} transacción(es). ¿Deseas eliminarla de todas formas?`)) {
+            return false;
+        }
+    }
+    
+    // Remove category from custom categories
+    const updatedCategories = customCategories.filter(cat => 
+        cat.toLowerCase() !== categoryName.toLowerCase()
+    );
+    
+    saveCustomCategories(updatedCategories);
+    
+    // Update UI - updateCategorySelect will refresh the select
+    updateCategorySelect();
+    
+    // Note: updateCategoriesList is called from deleteCategoryFromModal if needed
+    // This function is used internally, so we don't update the modal list here
+    
+    showMessage(`Categoría "${categoryName}" eliminada correctamente`, 'success');
+    return true;
+}
+
+// Update categories list in modal (with search filter)
+function updateCategoriesList(searchTerm = '') {
+    const categoriesList = document.getElementById('categories-list');
+    if (!categoriesList) return;
+    
+    const allCategories = getAllCategories();
+    
+    // Filter categories by search term
+    const searchLower = searchTerm.toLowerCase().trim();
+    const filteredDefaultCats = allCategories.filter(cat => 
+        isDefaultCategory(cat) && (searchLower === '' || cat.toLowerCase().includes(searchLower))
+    );
+    const filteredCustomCats = allCategories.filter(cat => 
+        !isDefaultCategory(cat) && (searchLower === '' || cat.toLowerCase().includes(searchLower))
+    );
+    
+    if (filteredDefaultCats.length === 0 && filteredCustomCats.length === 0) {
+        categoriesList.innerHTML = '<p style="color: #666; padding: 1rem; text-align: center;">No se encontraron categorías que coincidan con la búsqueda</p>';
+        return;
+    }
+    
+    let html = '';
+    
+    // Default categories section
+    if (filteredDefaultCats.length > 0) {
+        html += '<div style="margin-bottom: 1.5rem;">';
+        html += '<h4 style="margin-bottom: 0.75rem; color: #666; font-size: 0.9rem; font-weight: 500;">Categorías Predeterminadas (no se pueden eliminar):</h4>';
+        html += '<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">';
+        filteredDefaultCats.forEach(category => {
+            html += `
+                <div class="category-badge" style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    padding: 0.5rem 1rem;
+                    background: #e8f4f8;
+                    border: 1px solid #b3d9e6;
+                    border-radius: 20px;
+                    font-size: 0.9rem;
+                    color: #2c5f7d;
+                ">
+                    <span>${category}</span>
+                    <span style="color: #999; font-size: 0.75rem;">🔒</span>
+                </div>
+            `;
+        });
+        html += '</div></div>';
+    }
+    
+    // Custom categories section
+    if (filteredCustomCats.length > 0) {
+        html += '<div>';
+        html += '<h4 style="margin-bottom: 0.75rem; color: #666; font-size: 0.9rem; font-weight: 500;">Categorías Personalizadas:</h4>';
+        html += '<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">';
+        filteredCustomCats.forEach(category => {
+            const escapedCategory = category.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+            html += `
+                <div class="category-badge" style="
+                    display: inline-flex;
+                    align-items: center;
+                    gap: 0.5rem;
+                    padding: 0.5rem 1rem;
+                    background: #f0f0f0;
+                    border: 1px solid #ddd;
+                    border-radius: 20px;
+                    font-size: 0.9rem;
+                ">
+                    <span>${category}</span>
+                    <button 
+                        class="btn-delete-category" 
+                        onclick="window.deleteCategoryFromModal('${escapedCategory}')"
+                        style="
+                            background: #ff4444;
+                            color: white;
+                            border: none;
+                            border-radius: 50%;
+                            width: 22px;
+                            height: 22px;
+                            cursor: pointer;
+                            font-size: 0.85rem;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            padding: 0;
+                            line-height: 1;
+                            transition: background 0.2s;
+                        "
+                        onmouseover="this.style.background='#cc0000'"
+                        onmouseout="this.style.background='#ff4444'"
+                        title="Eliminar categoría"
+                    >×</button>
+                </div>
+            `;
+        });
+        html += '</div></div>';
+    } else if (searchLower !== '') {
+        html += '<p style="color: #999; padding: 1rem; text-align: center; font-style: italic;">No hay categorías personalizadas que coincidan con la búsqueda.</p>';
+    } else if (allCategories.filter(cat => !isDefaultCategory(cat)).length === 0) {
+        html += '<p style="color: #999; padding: 1rem; text-align: center; font-style: italic;">No hay categorías personalizadas. Crea una nueva desde el formulario de transacciones.</p>';
+    }
+    
+    categoriesList.innerHTML = html;
+}
+
+// Delete category from modal (with UI update)
+function deleteCategoryFromModal(categoryName) {
+    if (deleteCategory(categoryName)) {
+        // Get current search term
+        const searchInput = document.getElementById('search-category-input');
+        const searchTerm = searchInput ? searchInput.value : '';
+        // Update list with current search
+        updateCategoriesList(searchTerm);
+    }
+}
+
+// Update category select in transaction form
+function updateCategorySelect() {
+    const categorySelect = document.getElementById('category');
+    if (!categorySelect) return;
+    
+    const currentValue = categorySelect.value;
+    const allCategories = getAllCategories();
+    
+    // Clear and repopulate
+    categorySelect.innerHTML = '<option value="">Selecciona una categoría</option>';
+    
+    // Add default categories first
+    DEFAULT_CATEGORIES.forEach(category => {
+        const option = document.createElement('option');
+        option.value = category;
+        option.textContent = category;
+        categorySelect.appendChild(option);
+    });
+    
+    // Add custom categories
+    const customCategories = loadCustomCategories();
+    if (customCategories.length > 0) {
+        // Add separator
+        const separator = document.createElement('option');
+        separator.disabled = true;
+        separator.textContent = '──────────';
+        categorySelect.appendChild(separator);
+        
+        customCategories.forEach(category => {
+            const option = document.createElement('option');
+            option.value = category;
+            option.textContent = category;
+            categorySelect.appendChild(option);
+        });
+    }
+    
+    // Add "Create category" option at the end
+    const createOption = document.createElement('option');
+    createOption.value = '__CREATE_CATEGORY__';
+    createOption.textContent = '➕ Crear categoría';
+    categorySelect.appendChild(createOption);
+    
+    // Restore previous value if it still exists
+    if (currentValue && allCategories.includes(currentValue)) {
+        categorySelect.value = currentValue;
+    }
+}
+
+// Open create category modal
+function openCreateCategoryModal() {
+    const modal = document.getElementById('create-category-modal');
+    if (modal) {
+        modal.style.display = 'block';
+        // Focus on input
+        const input = document.getElementById('new-category-name');
+        if (input) {
+            setTimeout(() => input.focus(), 100);
+        }
+    }
+}
+
+// Close create category modal
+function closeCreateCategoryModal() {
+    console.log('[CATEGORY] Cerrando modal de crear categoría');
+    const modal = document.getElementById('create-category-modal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.style.zIndex = '1000'; // Reset z-index
+        console.log('[CATEGORY] Modal de crear categoría cerrado');
+        // Clear input
+        const input = document.getElementById('new-category-name');
+        if (input) {
+            input.value = '';
+        }
+    } else {
+        console.warn('[CATEGORY] ⚠️ Modal de crear categoría no encontrado');
+    }
+}
+
+// Open categories management modal
+function openCategoriesModal() {
+    const modal = document.getElementById('categories-modal');
+    if (modal) {
+        modal.style.display = 'block';
+        // Clear search input first
+        const searchInput = document.getElementById('search-category-input');
+        if (searchInput) {
+            searchInput.value = '';
+        }
+        // Then update list with empty search
+        updateCategoriesList('');
+        // Focus on search input
+        if (searchInput) {
+            setTimeout(() => searchInput.focus(), 100);
+        }
+    }
+}
+
+// Close categories management modal
+function closeCategoriesModal() {
+    const modal = document.getElementById('categories-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+// Initialize categories management
+function initializeCategories() {
+    // Update category select with saved categories
+    updateCategorySelect();
+    
+    // Create category modal handlers
+    const createCategoryForm = document.getElementById('create-category-form');
+    if (createCategoryForm) {
+        console.log('[CATEGORY] Formulario de crear categoría encontrado');
+        createCategoryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            console.log('[CATEGORY] Formulario enviado');
+            const categoryNameInput = document.getElementById('new-category-name');
+            const categoryName = categoryNameInput ? categoryNameInput.value.trim() : '';
+            console.log('[CATEGORY] Nombre del input:', categoryName);
+            
+            if (categoryName) {
+                console.log('[CATEGORY] Llamando a addCategory...');
+                if (addCategory(categoryName)) {
+                    console.log('[CATEGORY] ✅ Categoría creada exitosamente, cerrando modal');
+                    closeCreateCategoryModal();
+                    
+                    // Select the newly created category
+                    const categorySelect = document.getElementById('category');
+                    if (categorySelect) {
+                        categorySelect.value = categoryName;
+                        toggleConstructionFields(categoryName === 'Construcción');
+                        console.log('[CATEGORY] ✅ Categoría seleccionada en el select');
+                    }
+                    
+                    // Show success popup after a short delay to ensure modal is closed
+                    setTimeout(() => {
+                        console.log('[CATEGORY] Mostrando popup de éxito después de cerrar modal');
+                        try {
+                            showCategorySuccessPopup(categoryName);
+                            console.log('[CATEGORY] ✅ showCategorySuccessPopup llamado');
+                        } catch (error) {
+                            console.error('[CATEGORY] ❌ Error al mostrar popup:', error);
+                            alert(`✅ Categoría "${categoryName}" creada exitosamente!`);
+                        }
+                    }, 500);
+                } else {
+                    console.log('[CATEGORY] ❌ Error al crear categoría');
+                }
+            } else {
+                console.log('[CATEGORY] ❌ Nombre de categoría vacío');
+            }
+        });
+    }
+    
+    // Close create category modal buttons
+    const closeCreateModalBtn = document.getElementById('close-create-category-modal');
+    const cancelCreateBtn = document.getElementById('cancel-create-category-btn');
+    if (closeCreateModalBtn) {
+        closeCreateModalBtn.addEventListener('click', closeCreateCategoryModal);
+    }
+    if (cancelCreateBtn) {
+        cancelCreateBtn.addEventListener('click', closeCreateCategoryModal);
+    }
+    
+    // Close create category modal when clicking outside
+    const createModal = document.getElementById('create-category-modal');
+    if (createModal) {
+        createModal.addEventListener('click', (e) => {
+            if (e.target === createModal) {
+                closeCreateCategoryModal();
+            }
+        });
+    }
+    
+    // Close categories management modal buttons
+    const closeModalBtn = document.getElementById('close-categories-modal');
+    const closeModalBtn2 = document.getElementById('close-categories-modal-btn');
+    if (closeModalBtn) {
+        closeModalBtn.addEventListener('click', closeCategoriesModal);
+    }
+    if (closeModalBtn2) {
+        closeModalBtn2.addEventListener('click', closeCategoriesModal);
+    }
+    
+    // Close categories management modal when clicking outside
+    const categoriesModal = document.getElementById('categories-modal');
+    if (categoriesModal) {
+        categoriesModal.addEventListener('click', (e) => {
+            if (e.target === categoriesModal) {
+                closeCategoriesModal();
+            }
+        });
+    }
+    
+    // Search category input
+    const searchCategoryInput = document.getElementById('search-category-input');
+    if (searchCategoryInput) {
+        searchCategoryInput.addEventListener('input', (e) => {
+            const searchTerm = e.target.value;
+            updateCategoriesList(searchTerm);
+        });
+    }
+    
+    // Close success modal button
+    const closeSuccessBtn = document.getElementById('close-success-modal-btn');
+    if (closeSuccessBtn) {
+        closeSuccessBtn.addEventListener('click', closeCategorySuccessModal);
+    }
+    
+    // Close success modal when clicking outside
+    const successModal = document.getElementById('category-success-modal');
+    if (successModal) {
+        successModal.addEventListener('click', (e) => {
+            if (e.target === successModal) {
+                closeCategorySuccessModal();
+            }
+        });
+    }
+}
+
+// Show success popup for category creation
+function showCategorySuccessPopup(categoryName) {
+    console.log('[CATEGORY] Mostrando popup de éxito para:', categoryName);
+    console.log('[CATEGORY] Buscando modal con ID: category-success-modal');
+    
+    const modal = document.getElementById('category-success-modal');
+    const categoryNameEl = document.getElementById('success-category-name');
+    
+    console.log('[CATEGORY] Modal encontrado:', modal ? 'Sí' : 'No');
+    console.log('[CATEGORY] Elemento nombre encontrado:', categoryNameEl ? 'Sí' : 'No');
+    
+    if (!modal) {
+        console.error('[CATEGORY] ❌ Modal no encontrado en el DOM');
+        alert(`✅ Categoría "${categoryName}" creada exitosamente!`);
+        return;
+    }
+    
+    if (!categoryNameEl) {
+        console.error('[CATEGORY] ❌ Elemento de nombre no encontrado');
+        alert(`✅ Categoría "${categoryName}" creada exitosamente!`);
+        return;
+    }
+    
+    try {
+        categoryNameEl.textContent = categoryName;
+        console.log('[CATEGORY] Nombre asignado al elemento');
+        
+        // Force display and z-index
+        modal.style.display = 'block';
+        modal.style.zIndex = '10001';
+        modal.style.position = 'fixed';
+        modal.style.top = '0';
+        modal.style.left = '0';
+        modal.style.width = '100%';
+        modal.style.height = '100%';
+        
+        console.log('[CATEGORY] Modal display establecido a block');
+        console.log('[CATEGORY] Modal style.display actual:', modal.style.display);
+        console.log('[CATEGORY] Modal computed style:', window.getComputedStyle(modal).display);
+        console.log('[CATEGORY] Modal z-index:', modal.style.zIndex);
+        
+        // Verify it's visible
+        setTimeout(() => {
+            const isVisible = window.getComputedStyle(modal).display !== 'none';
+            console.log('[CATEGORY] Modal visible después de 100ms:', isVisible);
+            if (!isVisible) {
+                console.error('[CATEGORY] ❌ Modal no es visible, usando alert como fallback');
+                alert(`✅ ¡Categoría "${categoryName}" creada exitosamente!`);
+            }
+        }, 100);
+        
+        // Auto close after 3 seconds
+        setTimeout(() => {
+            console.log('[CATEGORY] Cerrando modal automáticamente');
+            closeCategorySuccessModal();
+        }, 3000);
+    } catch (error) {
+        console.error('[CATEGORY] ❌ Error al mostrar popup:', error);
+        alert(`✅ Categoría "${categoryName}" creada exitosamente!`);
+    }
+}
+
+// Close category success modal
+function closeCategorySuccessModal() {
+    const modal = document.getElementById('category-success-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+// Make deleteCategoryFromModal available globally
+window.deleteCategoryFromModal = deleteCategoryFromModal;
+
+// Make deleteCategory available globally for onclick handlers
+window.deleteCategory = deleteCategory;
+
+// Helper function to parse amount from format "$107.796,17" to 107796.17
+function parseAmount(amountString) {
+    // Remove $ sign and spaces
+    let cleaned = amountString.replace(/\$/g, '').replace(/\s/g, '').trim();
+    
+    // Find the comma (decimal separator)
+    const commaIndex = cleaned.lastIndexOf(',');
+    
+    if (commaIndex !== -1) {
+        // Split into integer and decimal parts
+        const integerPart = cleaned.substring(0, commaIndex).replace(/\./g, ''); // Remove thousands separators
+        const decimalPart = cleaned.substring(commaIndex + 1);
+        // Combine: integerPart.decimalPart
+        cleaned = integerPart + '.' + decimalPart;
+    } else {
+        // No comma found, just remove dots (thousands separators)
+        cleaned = cleaned.replace(/\./g, '');
+    }
+    
+    return parseFloat(cleaned);
+}
+
+// Function to add Diarco purchase transaction
+async function addDiarcoPurchase() {
+    try {
+        // Step 1: Add "diarco" category if it doesn't exist
+        const categoryName = 'diarco';
+        const allCategories = getAllCategories();
+        const categoryExists = allCategories.some(cat => 
+            cat.toLowerCase() === categoryName.toLowerCase()
+        );
+        
+        if (!categoryExists) {
+            console.log('Creando categoría "diarco"...');
+            const success = addCategory(categoryName);
+            if (success) {
+                console.log('✅ Categoría "diarco" creada exitosamente');
+            } else {
+                console.log('⚠️ La categoría "diarco" ya existe o hubo un error');
+            }
+        } else {
+            console.log('✅ La categoría "diarco" ya existe');
+        }
+        
+        // Step 2: Create the transaction with detailed information
+        const transactionData = {
+            amount: parseAmount('107.796,17'), // Total a Pagar
+            description: 'Compra Diarco - Gamarra Mamani Martha (DNI 93964259) - 46 artículos - Mercado Pago 139331481128',
+            category: categoryName,
+            date: '2025-12-24', // 24/12/2025
+            discountPercentage: 0, // El descuento ya está incluido en el total
+            details: {
+                client: 'Gamarra Mamani Martha',
+                dni: '93964259',
+                paymentMethod: 'Mercado Pago',
+                paymentNumber: '139331481128',
+                itemsCount: 46,
+                totalDiscount: 4919.40,
+                taxes: {
+                    iva: 18708.43,
+                    otros: 0
+                },
+                receipt: {
+                    cae: '75529214342149',
+                    number: '0010090031518',
+                    expiry: '03/01/2026'
+                },
+                products: [
+                    { name: 'Alimento Para Gatos Sabrositos Mix 3Kg', quantity: 2, unitPrice: 8199.00, discount: 2459.70 },
+                    { name: 'Aceite Cocinero Girasol 900 Ml', quantity: 2, unitPrice: 3078.89 },
+                    { name: 'Aceite Cocinero Mezcla 900 Ml', quantity: 1, unitPrice: 2308.90 },
+                    { name: 'Arroz Okita Grano Largo 1 Kg', quantity: 1, unitPrice: 7989.99 },
+                    { name: 'Azúcar Chango 1 Kg', quantity: 3, unitPrice: 1142.99 },
+                    { name: 'Cacao Nesquik 360 Gr', quantity: 1, unitPrice: 3397.91 },
+                    { name: 'Jabón Líquido para Ropa Querubin Doy Pack 3 lt', quantity: 1, unitPrice: 6774.79 },
+                    { name: 'Dentífrico Colgate Total Whitening 90 gr', quantity: 1, unitPrice: 5244.20 },
+                    { name: 'Detergente Odex Ultra Limón 750 ml', quantity: 1, unitPrice: 2636.99 },
+                    { name: 'Esponja de Acero Okey Estropajo', quantity: 1, unitPrice: 446.49 },
+                    { name: 'Fideos La Providencia Rigatti 500 Gr', quantity: 1, unitPrice: 5295.00 },
+                    { name: 'Fideos La Providencia Spaghetti 500 Gr', quantity: 1, unitPrice: 529.00 },
+                    { name: 'Insecticida Raid Azul MMx 360/380ml', quantity: 1, unitPrice: 4800.00 },
+                    { name: 'Leche LS Ultra Entera Fortificada con vitaminas 3 Sachet 1L', quantity: 2, unitPrice: 1774.38 },
+                    { name: 'Mayonesa Hellmann\'s Doy Pack 475 gr Nva', quantity: 1, unitPrice: 1736.89 },
+                    { name: 'Mostaza Savora Doy Pack 250 gr Nva', quantity: 1, unitPrice: 1123.99 },
+                    { name: 'Pan Dulce Marcolia con frutas 500 Gr', quantity: 2, unitPrice: 2999.00 },
+                    { name: 'Rollo de Cocina Okey 3x100 Paños LP', quantity: 1, unitPrice: 2804.48 },
+                    { name: 'Sal Dos Estrellas Fina 500 gr', quantity: 3, unitPrice: 561.98 },
+                    { name: 'Sal Anichas Swift 6 Un', quantity: 1, unitPrice: 1901.99 },
+                    { name: 'Salchichas Swift 6 Un', quantity: 1, unitPrice: 1901.99 },
+                    { name: 'Shampoo Dove Regeneración 750 ml', quantity: 1, unitPrice: 9899.00 },
+                    { name: 'Toallas Femeninas Nosotras B/N Curva Max 16 Un', quantity: 1, unitPrice: 6284.99 },
+                    { name: 'Yerba Mate Cbse Hierbas Serranas Lgc 500 Gr', quantity: 3, unitPrice: 1399.00 }
+                ]
+            }
+        };
+        
+        console.log('Creando transacción...', transactionData);
+        
+        const response = await fetch(`${API_BASE_URL}/transactions`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(transactionData)
+        });
+        
+        if (response.ok) {
+            const transaction = await response.json();
+            console.log('✅ Transacción creada exitosamente:', transaction);
+            showMessage('Compra de Diarco agregada correctamente', 'success');
+            
+            // Reload transactions
+            loadTransactions();
+            
+            // Update category select if form is open
+            updateCategorySelect();
+            
+            return transaction;
+        } else {
+            const error = await response.json();
+            console.error('❌ Error al crear la transacción:', error);
+            showMessage(error.error || 'Error al crear la transacción', 'error');
+            return null;
+        }
+    } catch (error) {
+        console.error('❌ Error:', error);
+        showMessage('No se pudo conectar con el servidor', 'error');
+        return null;
+    }
+}
+
+// Make function available globally
+window.addDiarcoPurchase = addDiarcoPurchase;
+
+// ============================================
+// Transaction Details Functions
+// ============================================
+
+let currentTransactionDetails = null;
+
+// View transaction details
+async function viewTransactionDetails(id) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/transactions/${id}`);
+        if (!response.ok) {
+            showMessage('Error al cargar los detalles de la transacción', 'error');
+            return;
+        }
+        
+        const transaction = await response.json();
+        currentTransactionDetails = transaction;
+        
+        const modal = document.getElementById('transaction-details-modal');
+        const content = document.getElementById('transaction-details-content');
+        const title = document.getElementById('details-modal-title');
+        
+        title.textContent = `Detalles de Transacción #${transaction.id}`;
+        
+        // Build details HTML
+        let html = `
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px;">
+                    <h4 style="margin: 0 0 0.5rem 0; color: #667eea;">Información Básica</h4>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                        <div><strong>Fecha:</strong> ${formatDate(transaction.date)}</div>
+                        <div><strong>Categoría:</strong> ${transaction.category}</div>
+                        <div><strong>Monto:</strong> $${parseFloat(transaction.amount).toFixed(2)}</div>
+                        ${transaction.discountPercentage > 0 ? `
+                            <div><strong>Descuento:</strong> ${transaction.discountPercentage}% ($${transaction.discountAmount?.toFixed(2) || '0.00'})</div>
+                        ` : ''}
+                        <div><strong>Total Final:</strong> $${transaction.finalAmount?.toFixed(2) || parseFloat(transaction.amount).toFixed(2)}</div>
+                    </div>
+                </div>
+                <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px;">
+                    <h4 style="margin: 0 0 0.5rem 0; color: #667eea;">Descripción</h4>
+                    <p style="margin: 0; word-wrap: break-word;">${transaction.description}</p>
+                </div>
+            </div>
+        `;
+        
+        // Add detailed information if available
+        if (transaction.details) {
+            const details = transaction.details;
+            html += `
+                <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                    <h4 style="margin: 0 0 1rem 0; color: #667eea;">Información Detallada</h4>
+            `;
+            
+            // Client information
+            if (details.client || details.dni) {
+                html += `
+                    <div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #ddd;">
+                        <h5 style="margin: 0 0 0.5rem 0;">Cliente</h5>
+                        ${details.client ? `<div><strong>Nombre:</strong> ${details.client}</div>` : ''}
+                        ${details.dni ? `<div><strong>DNI:</strong> ${details.dni}</div>` : ''}
+                    </div>
+                `;
+            }
+            
+            // Payment information
+            if (details.paymentMethod || details.paymentNumber) {
+                html += `
+                    <div style="margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #ddd;">
+                        <h5 style="margin: 0 0 0.5rem 0;">Medio de Pago</h5>
+                        ${details.paymentMethod ? `<div><strong>Método:</strong> ${details.paymentMethod}</div>` : ''}
+                        ${details.paymentNumber ? `<div><strong>Número:</strong> ${details.paymentNumber}</div>` : ''}
+                    </div>
+                `;
+            }
+            
+            // Items count
+            if (details.itemsCount) {
+                html += `<div style="margin-bottom: 1rem;"><strong>Cantidad de Artículos:</strong> ${details.itemsCount} unidades</div>`;
+            }
+            
+            // Products list
+            if (details.products && Array.isArray(details.products) && details.products.length > 0) {
+                html += `
+                    <div style="margin-bottom: 1rem;">
+                        <h5 style="margin: 0 0 0.5rem 0;">Lista de Productos</h5>
+                        <div style="max-height: 300px; overflow-y: auto;">
+                            <table style="width: 100%; border-collapse: collapse; font-size: 0.9em;">
+                                <thead>
+                                    <tr style="background: #e9ecef;">
+                                        <th style="padding: 0.5rem; text-align: left; border: 1px solid #ddd;">Producto</th>
+                                        <th style="padding: 0.5rem; text-align: center; border: 1px solid #ddd;">Cantidad</th>
+                                        <th style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">Precio Unit.</th>
+                                        <th style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">Descuento</th>
+                                        <th style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">Precio Final</th>
+                                        <th style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                `;
+                
+                let totalProducts = 0;
+                let totalDiscounts = 0;
+                
+                details.products.forEach(product => {
+                    const quantity = product.quantity || 1;
+                    const unitPrice = product.unitPrice || product.price || 0;
+                    const discount = product.discount || 0; // Descuento por unidad
+                    const discountPercentage = product.discountPercentage || 0;
+                    const finalUnitPrice = product.finalUnitPrice || (unitPrice - discount);
+                    const subtotal = quantity * finalUnitPrice;
+                    const totalDiscountForProduct = discount * quantity;
+                    
+                    totalProducts += subtotal;
+                    totalDiscounts += totalDiscountForProduct;
+                    
+                    html += `
+                        <tr ${discount > 0 ? 'style="background: #fff3cd;"' : ''}>
+                            <td style="padding: 0.5rem; border: 1px solid #ddd;">${product.name || product.description || '-'}</td>
+                            <td style="padding: 0.5rem; text-align: center; border: 1px solid #ddd;">${quantity}</td>
+                            <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">$${unitPrice.toFixed(2)}</td>
+                            <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd; ${discount > 0 ? 'color: #dc3545; font-weight: bold;' : ''}">
+                                ${discount > 0 ? `-$${discount.toFixed(2)}${discountPercentage > 0 ? ` (${discountPercentage}%)` : ''}` : '-'}
+                            </td>
+                            <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd; ${discount > 0 ? 'color: #28a745; font-weight: bold;' : ''}">
+                                $${finalUnitPrice.toFixed(2)}
+                            </td>
+                            <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd; font-weight: bold;">$${subtotal.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+                
+                // Add totals row
+                html += `
+                                </tbody>
+                                <tfoot style="background: #f8f9fa; font-weight: bold;">
+                                    <tr>
+                                        <td colspan="3" style="padding: 0.5rem; border: 1px solid #ddd; text-align: right;">Total Descuentos:</td>
+                                        <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd; color: #dc3545;">-$${totalDiscounts.toFixed(2)}</td>
+                                        <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">Total:</td>
+                                        <td style="padding: 0.5rem; text-align: right; border: 1px solid #ddd;">$${totalProducts.toFixed(2)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Discounts
+            if (details.totalDiscount && details.totalDiscount > 0) {
+                html += `
+                    <div style="margin-bottom: 1rem; padding: 0.75rem; background: #fff3cd; border-radius: 4px;">
+                        <strong>Descuento Total Aplicado:</strong> $${details.totalDiscount.toFixed(2)}
+                    </div>
+                `;
+            }
+            
+            // Taxes
+            if (details.taxes) {
+                html += `
+                    <div style="margin-bottom: 1rem;">
+                        <h5 style="margin: 0 0 0.5rem 0;">Desglose de Impuestos</h5>
+                        <div style="padding-left: 1rem;">
+                            ${details.taxes.iva ? `<div><strong>IVA Contenido:</strong> $${details.taxes.iva.toFixed(2)}</div>` : ''}
+                            ${details.taxes.otros ? `<div><strong>Otros Impuestos:</strong> $${details.taxes.otros.toFixed(2)}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Receipt information
+            if (details.receipt) {
+                html += `
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #ddd;">
+                        <h5 style="margin: 0 0 0.5rem 0;">Comprobante Electrónico</h5>
+                        ${details.receipt.cae ? `<div><strong>C.A.E.:</strong> ${details.receipt.cae}</div>` : ''}
+                        ${details.receipt.number ? `<div><strong>Número:</strong> ${details.receipt.number}</div>` : ''}
+                        ${details.receipt.expiry ? `<div><strong>Vencimiento:</strong> ${details.receipt.expiry}</div>` : ''}
+                    </div>
+                `;
+            }
+            
+            html += `</div>`;
+        }
+        
+        content.innerHTML = html;
+        modal.style.display = 'block';
+    } catch (error) {
+        console.error('Error loading transaction details:', error);
+        showMessage('Error al cargar los detalles', 'error');
+    }
+}
+
+// Close transaction details modal
+function closeTransactionDetailsModal() {
+    const modal = document.getElementById('transaction-details-modal');
+    modal.style.display = 'none';
+    currentTransactionDetails = null;
+}
+
+// Export transaction to Excel
+function exportTransactionToExcel() {
+    if (!currentTransactionDetails) return;
+    
+    if (!window.XLSX) {
+        showMessage('La librería de Excel no está disponible', 'error');
+        return;
+    }
+    
+    try {
+        const transaction = currentTransactionDetails;
+        const wb = XLSX.utils.book_new();
+        
+        // Sheet 1: Resumen
+        const summaryData = [
+            ['DETALLES DE TRANSACCIÓN'],
+            [''],
+            ['ID', transaction.id],
+            ['Fecha', formatDate(transaction.date)],
+            ['Categoría', transaction.category],
+            ['Descripción', transaction.description],
+            ['Monto', transaction.amount],
+            ['Descuento', transaction.discountPercentage + '%'],
+            ['Total Final', transaction.finalAmount || transaction.amount],
+        ];
+        
+        if (transaction.details) {
+            const details = transaction.details;
+            summaryData.push(['']);
+            summaryData.push(['INFORMACIÓN DETALLADA']);
+            if (details.client) summaryData.push(['Cliente', details.client]);
+            if (details.dni) summaryData.push(['DNI', details.dni]);
+            if (details.paymentMethod) summaryData.push(['Medio de Pago', details.paymentMethod]);
+            if (details.paymentNumber) summaryData.push(['Número de Pago', details.paymentNumber]);
+            if (details.itemsCount) summaryData.push(['Cantidad de Artículos', details.itemsCount]);
+        }
+        
+        const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(wb, ws1, 'Resumen');
+        
+        // Sheet 2: Productos (si existen)
+        if (transaction.details && transaction.details.products && Array.isArray(transaction.details.products)) {
+            const productsData = [['Producto', 'Cantidad', 'Precio Unitario', 'Subtotal']];
+            transaction.details.products.forEach(product => {
+                const qty = product.quantity || 1;
+                const price = product.unitPrice || product.price || 0;
+                productsData.push([
+                    product.name || product.description || '-',
+                    qty,
+                    price,
+                    qty * price
+                ]);
+            });
+            const ws2 = XLSX.utils.aoa_to_sheet(productsData);
+            XLSX.utils.book_append_sheet(wb, ws2, 'Productos');
+        }
+        
+        const filename = `transaccion-${transaction.id}-${formatDate(transaction.date).replace(/\//g, '-')}.xlsx`;
+        XLSX.writeFile(wb, filename);
+        showMessage('Archivo Excel exportado correctamente', 'success');
+    } catch (error) {
+        console.error('Error exporting to Excel:', error);
+        showMessage('Error al exportar a Excel', 'error');
+    }
+}
+
+// Export transaction to PDF (using browser print)
+function exportTransactionToPDF() {
+    if (!currentTransactionDetails) return;
+    
+    // Create a print-friendly version
+    const printWindow = window.open('', '_blank');
+    const transaction = currentTransactionDetails;
+    
+    let printContent = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <title>Transacción #${transaction.id}</title>
+            <style>
+                body { font-family: Arial, sans-serif; padding: 20px; }
+                h1 { color: #667eea; }
+                table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                th, td { padding: 8px; text-align: left; border: 1px solid #ddd; }
+                th { background-color: #f2f2f2; }
+            </style>
+        </head>
+        <body>
+            <h1>Detalles de Transacción #${transaction.id}</h1>
+            <table>
+                <tr><th>Fecha</th><td>${formatDate(transaction.date)}</td></tr>
+                <tr><th>Categoría</th><td>${transaction.category}</td></tr>
+                <tr><th>Descripción</th><td>${transaction.description}</td></tr>
+                <tr><th>Monto</th><td>$${parseFloat(transaction.amount).toFixed(2)}</td></tr>
+                <tr><th>Descuento</th><td>${transaction.discountPercentage}%</td></tr>
+                <tr><th>Total Final</th><td>$${transaction.finalAmount?.toFixed(2) || parseFloat(transaction.amount).toFixed(2)}</td></tr>
+            </table>
+    `;
+    
+    if (transaction.details) {
+        const details = transaction.details;
+        printContent += '<h2>Información Detallada</h2>';
+        if (details.client) printContent += `<p><strong>Cliente:</strong> ${details.client}</p>`;
+        if (details.dni) printContent += `<p><strong>DNI:</strong> ${details.dni}</p>`;
+        if (details.products && Array.isArray(details.products)) {
+            printContent += '<h3>Productos</h3><table><tr><th>Producto</th><th>Cantidad</th><th>Precio</th><th>Subtotal</th></tr>';
+            details.products.forEach(p => {
+                const qty = p.quantity || 1;
+                const price = p.unitPrice || p.price || 0;
+                printContent += `<tr><td>${p.name || p.description}</td><td>${qty}</td><td>$${price.toFixed(2)}</td><td>$${(qty * price).toFixed(2)}</td></tr>`;
+            });
+            printContent += '</table>';
+        }
+    }
+    
+    printContent += '</body></html>';
+    
+    printWindow.document.write(printContent);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+// Print transaction details
+function printTransactionDetails() {
+    exportTransactionToPDF(); // Reuse PDF function for printing
+}
+
+// Make functions available globally
+window.viewTransactionDetails = viewTransactionDetails;
+window.closeTransactionDetailsModal = closeTransactionDetailsModal;
+window.exportTransactionToExcel = exportTransactionToExcel;
+window.exportTransactionToPDF = exportTransactionToPDF;
+window.printTransactionDetails = printTransactionDetails;
+
+// ============================================
+// Import Functions
+// ============================================
+
+// Open import modal
+function openImportModal() {
+    const modal = document.getElementById('import-modal');
+    modal.style.display = 'block';
+}
+
+// Close import modal
+function closeImportModal() {
+    const modal = document.getElementById('import-modal');
+    modal.style.display = 'none';
+    document.getElementById('import-file').value = '';
+    document.getElementById('import-text').value = '';
+    document.getElementById('import-preview').style.display = 'none';
+}
+
+// Handle file input
+document.addEventListener('DOMContentLoaded', () => {
+    const importFile = document.getElementById('import-file');
+    if (importFile) {
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file && file.type === 'application/json') {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    document.getElementById('import-text').value = event.target.result;
+                    previewImport(event.target.result);
+                };
+                reader.readAsText(file);
+            } else {
+                showMessage('Por favor selecciona un archivo JSON válido', 'error');
+            }
+        });
+    }
+    
+    const importText = document.getElementById('import-text');
+    if (importText) {
+        importText.addEventListener('input', (e) => {
+            if (e.target.value.trim()) {
+                previewImport(e.target.value);
+            } else {
+                document.getElementById('import-preview').style.display = 'none';
+            }
+        });
+    }
+});
+
+// Preview import data
+function previewImport(jsonText) {
+    try {
+        const data = JSON.parse(jsonText);
+        if (!Array.isArray(data)) {
+            showMessage('El JSON debe ser un array de transacciones', 'error');
+            return;
+        }
+        
+        const preview = document.getElementById('import-preview');
+        const previewContent = document.getElementById('import-preview-content');
+        
+        preview.style.display = 'block';
+        previewContent.innerHTML = `
+            <p><strong>Se encontraron ${data.length} transacción(es) para importar:</strong></p>
+            <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+                ${data.slice(0, 5).map(t => `<li>${t.description || 'Sin descripción'} - $${t.amount || 0}</li>`).join('')}
+                ${data.length > 5 ? `<li>... y ${data.length - 5} más</li>` : ''}
+            </ul>
+        `;
+    } catch (error) {
+        document.getElementById('import-preview').style.display = 'none';
+    }
+}
+
+// Process import
+async function processImport() {
+    const importText = document.getElementById('import-text').value.trim();
+    
+    if (!importText) {
+        showMessage('Por favor ingresa o selecciona un archivo JSON', 'error');
+        return;
+    }
+    
+    try {
+        const transactions = JSON.parse(importText);
+        if (!Array.isArray(transactions)) {
+            showMessage('El JSON debe ser un array de transacciones', 'error');
+            return;
+        }
+        
+        if (transactions.length === 0) {
+            showMessage('No hay transacciones para importar', 'error');
+            return;
+        }
+        
+        let successCount = 0;
+        let errorCount = 0;
+        
+        showMessage(`Importando ${transactions.length} transacción(es)...`, 'info');
+        
+        for (const transactionData of transactions) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/transactions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(transactionData)
+                });
+                
+                if (response.ok) {
+                    successCount++;
+                } else {
+                    errorCount++;
+                    console.error('Error importing transaction:', await response.json());
+                }
+            } catch (error) {
+                errorCount++;
+                console.error('Error importing transaction:', error);
+            }
+        }
+        
+        showMessage(`Importación completada: ${successCount} exitosas, ${errorCount} con errores`, 
+            errorCount === 0 ? 'success' : 'warning');
+        
+        closeImportModal();
+        loadTransactions();
+        updateCategorySelect();
+    } catch (error) {
+        console.error('Error parsing JSON:', error);
+        showMessage('Error al procesar el JSON. Verifica el formato.', 'error');
+    }
+}
+
+// Make import functions available globally
+window.openImportModal = openImportModal;
+window.closeImportModal = closeImportModal;
+window.processImport = processImport;
+
+// Add import button to navigation (you can add this manually or via code)
+// For now, we'll add it programmatically
+document.addEventListener('DOMContentLoaded', () => {
+    // Add import button to the "Inicio" section if it doesn't exist
+    setTimeout(() => {
+        const inicioSection = document.getElementById('section-inicio');
+        if (inicioSection) {
+            const exportButtons = inicioSection.querySelector('.export-buttons');
+            if (exportButtons && !document.getElementById('btn-import-transactions')) {
+                const importBtn = document.createElement('button');
+                importBtn.id = 'btn-import-transactions';
+                importBtn.className = 'btn-export';
+                importBtn.innerHTML = '📥 Importar';
+                importBtn.onclick = openImportModal;
+                importBtn.style.marginLeft = '0.5rem';
+                exportButtons.appendChild(importBtn);
+            }
+        }
+    }, 1000);
+});
+
+// ============================================
+// Smart Summary Parser Functions
+// ============================================
+
+let parsedSummaryData = null;
+
+// Open paste summary modal
+function openPasteSummaryModal() {
+    const modal = document.getElementById('paste-summary-modal');
+    modal.style.display = 'block';
+    document.getElementById('paste-summary-text').value = '';
+    document.getElementById('parsed-summary-preview').style.display = 'none';
+    document.getElementById('btn-process-summary').disabled = true;
+    parsedSummaryData = null;
+    
+    // Focus on textarea
+    setTimeout(() => {
+        document.getElementById('paste-summary-text').focus();
+    }, 100);
+}
+
+// Close paste summary modal
+function closePasteSummaryModal() {
+    const modal = document.getElementById('paste-summary-modal');
+    modal.style.display = 'none';
+    document.getElementById('paste-summary-text').value = '';
+    document.getElementById('parsed-summary-preview').style.display = 'none';
+    parsedSummaryData = null;
+}
+
+// Parse amount from format "$107.796,17" to 107796.17
+function parseAmountFromText(amountText) {
+    if (!amountText) return 0;
+    // Remove $ sign and spaces
+    let cleaned = amountText.replace(/\$/g, '').replace(/\s/g, '').trim();
+    
+    // Find the comma (decimal separator)
+    const commaIndex = cleaned.lastIndexOf(',');
+    
+    if (commaIndex !== -1) {
+        // Split into integer and decimal parts
+        const integerPart = cleaned.substring(0, commaIndex).replace(/\./g, ''); // Remove thousands separators
+        const decimalPart = cleaned.substring(commaIndex + 1);
+        // Combine: integerPart.decimalPart
+        cleaned = integerPart + '.' + decimalPart;
+    } else {
+        // No comma found, just remove dots (thousands separators)
+        cleaned = cleaned.replace(/\./g, '');
+    }
+    
+    return parseFloat(cleaned) || 0;
+}
+
+// Parse date from text (various formats)
+function parseDateFromText(dateText) {
+    if (!dateText) return null;
+    
+    // Try DD/MM/YYYY format
+    const ddmmyyyy = dateText.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    if (ddmmyyyy) {
+        const day = ddmmyyyy[1].padStart(2, '0');
+        const month = ddmmyyyy[2].padStart(2, '0');
+        const year = ddmmyyyy[3];
+        return `${year}-${month}-${day}`;
+    }
+    
+    // Try YYYY-MM-DD format
+    const yyyymmdd = dateText.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (yyyymmdd) {
+        return dateText;
+    }
+    
+    return null;
+}
+
+// Parse summary text and extract all information
+function parseSummaryText(text) {
+    if (!text || text.trim().length === 0) {
+        return null;
+    }
+    
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+    const data = {
+        date: null,
+        client: null,
+        dni: null,
+        total: null,
+        paymentMethod: null,
+        paymentNumber: null,
+        itemsCount: null,
+        products: [],
+        totalDiscount: 0,
+        taxes: {
+            iva: 0,
+            otros: 0
+        },
+        receipt: {
+            cae: null,
+            number: null,
+            expiry: null
+        }
+    };
+    
+    // Parse date
+    for (const line of lines) {
+        const dateMatch = line.match(/Fecha:\s*(.+)/i);
+        if (dateMatch) {
+            data.date = parseDateFromText(dateMatch[1]);
+            break;
+        }
+    }
+    
+    // Parse client and DNI
+    for (const line of lines) {
+        const clientMatch = line.match(/Cliente:\s*(.+?)(?:\s*\(DNI\s*(\d+)\))?/i);
+        if (clientMatch) {
+            data.client = clientMatch[1].trim();
+            if (clientMatch[2]) {
+                data.dni = clientMatch[2];
+            }
+            break;
+        }
+    }
+    
+    // Parse total
+    for (const line of lines) {
+        const totalMatch = line.match(/Total\s+a\s+Pagar:\s*\$?([\d.,\s]+)/i);
+        if (totalMatch) {
+            data.total = parseAmountFromText(totalMatch[1]);
+            break;
+        }
+    }
+    
+    // Parse payment method
+    for (const line of lines) {
+        const paymentMatch = line.match(/Medio\s+de\s+Pago:\s*(.+?)(?:\s*\(Nro:\s*(\d+)\))?/i);
+        if (paymentMatch) {
+            data.paymentMethod = paymentMatch[1].trim();
+            if (paymentMatch[2]) {
+                data.paymentNumber = paymentMatch[2];
+            }
+            break;
+        }
+    }
+    
+    // Parse items count
+    for (const line of lines) {
+        const itemsMatch = line.match(/Cantidad\s+de\s+Artículos:\s*(\d+)/i);
+        if (itemsMatch) {
+            data.itemsCount = parseInt(itemsMatch[1]);
+            break;
+        }
+    }
+    
+    // Parse products - try multiple strategies
+    // Strategy 1: Look for "Lista de Productos:" section
+    let inProductsSection = false;
+    let productsStartIndex = -1;
+    
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        
+        if (line.match(/Lista\s+de\s+Productos:/i)) {
+            inProductsSection = true;
+            productsStartIndex = i + 1;
+            continue;
+        }
+        
+        if (inProductsSection) {
+            // Stop at sections like "Descuento Total", "Desglose de Impuestos", etc.
+            if (line.match(/Descuento\s+Total|Desglose\s+de\s+Impuestos|Comprobante\s+Electrónico|Resumen\s+de\s+Compra/i)) {
+                inProductsSection = false;
+                break;
+            }
+        }
+    }
+    
+    // Strategy 2: If no section found, try to detect products anywhere in the text
+    // Look for lines that match product patterns
+    const startIndex = productsStartIndex >= 0 ? productsStartIndex : 0;
+    
+    for (let i = startIndex; i < lines.length; i++) {
+        const line = lines[i];
+        
+        // Skip header lines
+        if (line.match(/Fecha:|Cliente:|Total|Medio\s+de\s+Pago|Cantidad\s+de\s+Artículos|Lista\s+de\s+Productos|Descuento\s+Total|Desglose\s+de\s+Impuestos|Comprobante\s+Electrónico|Resumen\s+de\s+Compra/i)) {
+            continue;
+        }
+        
+        // Parse product line: "Product Name (x2) – $8.199,00 c/u" or "Product Name (x1) – $8.199,00"
+        // Also handle: "Product Name (x2) – $8.199,00 c/u"
+        // Try with dash or hyphen
+        let productMatch = line.match(/^(.+?)\s*\(x(\d+)\)\s*[–\-]\s*\$?([\d.,\s]+)(?:\s*c\/u)?/);
+        
+        if (!productMatch) {
+            // Try without "c/u" at the end
+            productMatch = line.match(/^(.+?)\s*\(x(\d+)\)\s*[–\-]\s*\$?([\d.,\s]+)/);
+        }
+        
+        if (productMatch) {
+            const productName = productMatch[1].trim();
+            const quantity = parseInt(productMatch[2]);
+            const unitPrice = parseAmountFromText(productMatch[3]);
+            
+            // Check for discount - can be in next line, previous line, or same line
+            let discount = 0;
+            let discountPercentage = 0;
+            
+            // Strategy 1: Check next line for discount info
+            if (i + 1 < lines.length) {
+                const nextLine = lines[i + 1].trim();
+                
+                // Pattern 1: "Descuento aplicado: 30% sobre cada unidad (-$2.459,70 c/u)"
+                const discountMatch = nextLine.match(/Descuento\s+aplicado:\s*(\d+)%\s+sobre\s+cada\s+unidad\s+\(-\$?([\d.,\s]+)\s*c\/u\)/i);
+                if (discountMatch) {
+                    discountPercentage = parseInt(discountMatch[1]);
+                    discount = parseAmountFromText(discountMatch[2]);
+                    i++; // Skip the discount line
+                } else {
+                    // Pattern 2: Just "(-$2.459,70 c/u)" or "(-$2.459,70)" - standalone discount line
+                    const simpleDiscountMatch = nextLine.match(/^\(-\$?([\d.,\s]+)\s*c\/u\)|^-\$?([\d.,\s]+)\s*c\/u$/i);
+                    if (simpleDiscountMatch) {
+                        discount = parseAmountFromText(simpleDiscountMatch[1] || simpleDiscountMatch[2]);
+                        // Calculate percentage if we have the discount amount
+                        if (discount > 0 && unitPrice > 0) {
+                            discountPercentage = Math.round((discount / unitPrice) * 100);
+                        }
+                        i++; // Skip the discount line
+                    } else {
+                        // Pattern 3: "Descuento: -$2.459,70" or "Descuento: 30%"
+                        const textDiscountMatch = nextLine.match(/Descuento[^:]*:\s*-\$?([\d.,\s]+)|Descuento[^:]*:\s*(\d+)%/i);
+                        if (textDiscountMatch) {
+                            if (textDiscountMatch[1]) {
+                                discount = parseAmountFromText(textDiscountMatch[1]);
+                                if (discount > 0 && unitPrice > 0) {
+                                    discountPercentage = Math.round((discount / unitPrice) * 100);
+                                }
+                            } else if (textDiscountMatch[2]) {
+                                discountPercentage = parseInt(textDiscountMatch[2]);
+                                discount = (unitPrice * discountPercentage) / 100;
+                            }
+                            i++; // Skip the discount line
+                        }
+                    }
+                }
+            }
+            
+            // Strategy 2: Check previous line (in case discount comes before product)
+            if (discount === 0 && i > 0) {
+                const prevLine = lines[i - 1].trim();
+                const prevDiscountMatch = prevLine.match(/\(-\$?([\d.,\s]+)\s*c\/u\)|Descuento[^:]*:\s*-\$?([\d.,\s]+)/i);
+                if (prevDiscountMatch && !prevLine.match(/Producto|Lista/i)) {
+                    discount = parseAmountFromText(prevDiscountMatch[1] || prevDiscountMatch[2]);
+                    if (discount > 0 && unitPrice > 0) {
+                        discountPercentage = Math.round((discount / unitPrice) * 100);
+                    }
+                }
+            }
+            
+            // Strategy 3: Check if discount is mentioned in the product name or same line
+            if (discount === 0 && line.match(/descuento|discount/i)) {
+                const inlineDiscountMatch = line.match(/\(-\$?([\d.,\s]+)\s*c\/u\)|Descuento[^:]*:\s*(\d+)%/i);
+                if (inlineDiscountMatch) {
+                    if (inlineDiscountMatch[1]) {
+                        discount = parseAmountFromText(inlineDiscountMatch[1]);
+                        if (discount > 0 && unitPrice > 0) {
+                            discountPercentage = Math.round((discount / unitPrice) * 100);
+                        }
+                    } else if (inlineDiscountMatch[2]) {
+                        discountPercentage = parseInt(inlineDiscountMatch[2]);
+                        discount = (unitPrice * discountPercentage) / 100;
+                    }
+                }
+            }
+            
+            // Only add if it looks like a real product (has a price > 0)
+            if (unitPrice > 0) {
+                data.products.push({
+                    name: productName,
+                    quantity: quantity,
+                    unitPrice: unitPrice,
+                    discount: discount, // Descuento por unidad
+                    discountPercentage: discountPercentage, // Porcentaje de descuento
+                    finalUnitPrice: unitPrice - discount // Precio final por unidad después del descuento
+                });
+            }
+        } else {
+            // Try format without quantity: "Product Name – $8.199,00"
+            const simpleMatch = line.match(/^(.+?)\s*[–\-]\s*\$?([\d.,\s]+)(?:\s*c\/u)?$/);
+            if (simpleMatch && !line.match(/Descuento|Impuesto|Comprobante|Resumen/i)) {
+                const productName = simpleMatch[1].trim();
+                const price = parseAmountFromText(simpleMatch[2]);
+                
+                // Only add if it looks like a real product
+                if (price > 0 && productName.length > 2) {
+                    data.products.push({
+                        name: productName,
+                        quantity: 1,
+                        unitPrice: price
+                    });
+                }
+            }
+        }
+    }
+    
+    // If we found products but no total, calculate it from products (with discounts)
+    if (data.products.length > 0 && !data.total) {
+        data.total = data.products.reduce((sum, p) => {
+            const finalUnitPrice = p.finalUnitPrice || (p.unitPrice - (p.discount || 0));
+            const subtotal = finalUnitPrice * (p.quantity || 1);
+            return sum + subtotal;
+        }, 0);
+        
+        // Also calculate total discount from products if not already set
+        if (data.totalDiscount === 0) {
+            data.totalDiscount = data.products.reduce((sum, p) => {
+                const discount = p.discount || 0;
+                return sum + (discount * (p.quantity || 1));
+            }, 0);
+        }
+    }
+    
+    // Debug: Log parsed data to help troubleshoot
+    console.log('🔍 Parsed summary data:', {
+        productsCount: data.products.length,
+        products: data.products.map(p => ({
+            name: p.name,
+            quantity: p.quantity,
+            unitPrice: p.unitPrice,
+            discount: p.discount,
+            discountPercentage: p.discountPercentage,
+            finalUnitPrice: p.finalUnitPrice
+        })),
+        totalDiscount: data.totalDiscount,
+        total: data.total
+    });
+    
+    // Parse discount
+    for (const line of lines) {
+        const discountMatch = line.match(/Descuento\s+Total\s+Aplicado:\s*\$?([\d.,\s]+)/i);
+        if (discountMatch) {
+            data.totalDiscount = parseAmountFromText(discountMatch[1]);
+            break;
+        }
+        
+        // Also check for discount in product lines
+        const productDiscountMatch = line.match(/Descuento\s+aplicado:\s*(\d+)%\s+sobre\s+cada\s+unidad\s+\(-\$?([\d.,\s]+)\s+c\/u\)/i);
+        if (productDiscountMatch) {
+            // This will be handled per product
+        }
+    }
+    
+    // Parse taxes
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.match(/Desglose\s+de\s+Impuestos:/i)) {
+            // Look for IVA in next few lines
+            for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+                const ivaMatch = lines[j].match(/IVA\s+Contenido:\s*\$?([\d.,\s]+)/i);
+                if (ivaMatch) {
+                    data.taxes.iva = parseAmountFromText(ivaMatch[1]);
+                }
+                
+                const otrosMatch = lines[j].match(/Otros\s+Impuestos[^:]*:\s*\$?([\d.,\s]+)/i);
+                if (otrosMatch) {
+                    data.taxes.otros = parseAmountFromText(otrosMatch[1]);
+                }
+            }
+            break;
+        }
+    }
+    
+    // Parse receipt information
+    for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (line.match(/Comprobante\s+Electrónico:/i)) {
+            // Look for C.A.E., Número, Vencimiento in next few lines
+            for (let j = i + 1; j < Math.min(i + 10, lines.length); j++) {
+                const caeMatch = lines[j].match(/C\.A\.E\.:\s*(\d+)/i);
+                if (caeMatch) {
+                    data.receipt.cae = caeMatch[1];
+                }
+                
+                const numberMatch = lines[j].match(/Número\s+de\s+Comprobante:\s*(\d+)/i);
+                if (numberMatch) {
+                    data.receipt.number = numberMatch[1];
+                }
+                
+                const expiryMatch = lines[j].match(/Vencimiento:\s*(.+)/i);
+                if (expiryMatch) {
+                    data.receipt.expiry = expiryMatch[1].trim();
+                }
+            }
+            break;
+        }
+    }
+    
+    return data;
+}
+
+// Preview parsed summary
+function previewParsedSummary() {
+    const text = document.getElementById('paste-summary-text').value.trim();
+    const preview = document.getElementById('parsed-summary-preview');
+    const previewContent = document.getElementById('parsed-summary-content');
+    const processBtn = document.getElementById('btn-process-summary');
+    
+    if (!text) {
+        preview.style.display = 'none';
+        processBtn.disabled = true;
+        parsedSummaryData = null;
+        return;
+    }
+    
+    const parsed = parseSummaryText(text);
+    
+    // Validate: need at least products or total
+    if (!parsed || (parsed.products.length === 0 && !parsed.total)) {
+        preview.style.display = 'block';
+        previewContent.innerHTML = `
+            <p style="color: #dc3545; margin-bottom: 1rem;">⚠️ No se pudo extraer información válida.</p>
+            <div style="background: #fff3cd; padding: 1rem; border-radius: 8px; font-size: 0.9em;">
+                <strong>Formato esperado:</strong>
+                <ul style="margin: 0.5rem 0; padding-left: 1.5rem;">
+                    <li>Fecha: 24/12/2025</li>
+                    <li>Cliente: Nombre (DNI 12345678)</li>
+                    <li>Total a Pagar: $107.796,17</li>
+                    <li>Medio de Pago: Mercado Pago (Nro: 123456)</li>
+                    <li>Cantidad de Artículos: 46 unidades</li>
+                    <li>Lista de Productos:</li>
+                    <li style="list-style: none; margin-left: -1.5rem;">&nbsp;&nbsp;Producto (x2) – $8.199,00 c/u</li>
+                    <li style="list-style: none; margin-left: -1.5rem;">&nbsp;&nbsp;Otro Producto (x1) – $5.000,00</li>
+                </ul>
+                <p style="margin: 0.5rem 0 0 0;"><strong>Nota:</strong> Puedes pegar solo la lista de productos y el sistema intentará extraerlos automáticamente.</p>
+            </div>
+        `;
+        processBtn.disabled = true;
+        parsedSummaryData = null;
+        return;
+    }
+    
+    parsedSummaryData = parsed;
+    
+    let html = '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">';
+    html += `<div><strong>Fecha:</strong> ${parsed.date || 'No detectada'}</div>`;
+    html += `<div><strong>Cliente:</strong> ${parsed.client || 'No detectado'}</div>`;
+    html += `<div><strong>DNI:</strong> ${parsed.dni || 'No detectado'}</div>`;
+    html += `<div><strong>Total:</strong> $${parsed.total.toFixed(2)}</div>`;
+    html += `<div><strong>Medio de Pago:</strong> ${parsed.paymentMethod || 'No detectado'}</div>`;
+    html += `<div><strong>Número de Pago:</strong> ${parsed.paymentNumber || 'No detectado'}</div>`;
+    html += `<div><strong>Artículos:</strong> ${parsed.itemsCount || parsed.products.length || 0}</div>`;
+    html += `<div><strong>Productos detectados:</strong> ${parsed.products.length}</div>`;
+    html += `<div><strong>Descuento Total:</strong> $${parsed.totalDiscount.toFixed(2)}</div>`;
+    html += `<div><strong>IVA:</strong> $${parsed.taxes.iva.toFixed(2)}</div>`;
+    html += '</div>';
+    
+    if (parsed.products.length > 0) {
+        html += '<div style="margin-top: 1rem;"><strong>Productos:</strong><ul style="margin: 0.5rem 0; padding-left: 1.5rem; max-height: 150px; overflow-y: auto;">';
+        parsed.products.slice(0, 10).forEach(p => {
+            html += `<li>${p.name} (x${p.quantity}) - $${p.unitPrice.toFixed(2)} c/u</li>`;
+        });
+        if (parsed.products.length > 10) {
+            html += `<li>... y ${parsed.products.length - 10} más</li>`;
+        }
+        html += '</ul></div>';
+    }
+    
+    previewContent.innerHTML = html;
+    preview.style.display = 'block';
+    processBtn.disabled = false;
+}
+
+// Process pasted summary and fill form
+function processPastedSummary() {
+    if (!parsedSummaryData) {
+        showMessage('No hay datos para procesar', 'error');
+        return;
+    }
+    
+    const parsed = parsedSummaryData;
+    
+    // Fill form fields
+    if (parsed.date) {
+        document.getElementById('date').value = parsed.date;
+    }
+    
+    if (parsed.total) {
+        document.getElementById('amount').value = parsed.total.toFixed(2);
+    }
+    
+    // Create description
+    let description = 'Compra';
+    if (parsed.client) {
+        description += ` - ${parsed.client}`;
+        if (parsed.dni) {
+            description += ` (DNI ${parsed.dni})`;
+        }
+    }
+    if (parsed.itemsCount || parsed.products.length > 0) {
+        description += ` - ${parsed.itemsCount || parsed.products.length} artículos`;
+    }
+    if (parsed.paymentMethod) {
+        description += ` - ${parsed.paymentMethod}`;
+        if (parsed.paymentNumber) {
+            description += ` ${parsed.paymentNumber}`;
+        }
+    }
+    
+    document.getElementById('description').value = description;
+    
+    // Try to detect or set category (default to first custom category or "Alimentos")
+    const categorySelect = document.getElementById('category');
+    const allCategories = getAllCategories();
+    const diarcoCategory = allCategories.find(c => c.toLowerCase() === 'diarco');
+    if (diarcoCategory) {
+        categorySelect.value = diarcoCategory;
+    } else {
+        // Create diarco category if it doesn't exist
+        if (!allCategories.some(c => c.toLowerCase() === 'diarco')) {
+            addCategory('diarco');
+            setTimeout(() => {
+                categorySelect.value = 'diarco';
+            }, 100);
+        }
+    }
+    
+    // Store parsed details for when creating transaction
+    window.parsedSummaryDetails = {
+        client: parsed.client,
+        dni: parsed.dni,
+        paymentMethod: parsed.paymentMethod,
+        paymentNumber: parsed.paymentNumber,
+        itemsCount: parsed.itemsCount || parsed.products.length,
+        products: parsed.products,
+        totalDiscount: parsed.totalDiscount,
+        taxes: parsed.taxes,
+        receipt: parsed.receipt
+    };
+    
+    // Close modal
+    closePasteSummaryModal();
+    
+    showMessage('Formulario rellenado automáticamente. Revisa los datos y guarda la transacción.', 'success');
+}
+
+
+// Make functions available globally
+window.openPasteSummaryModal = openPasteSummaryModal;
+window.closePasteSummaryModal = closePasteSummaryModal;
+window.processPastedSummary = processPastedSummary;
+
+// Add event listener for paste summary textarea
+document.addEventListener('DOMContentLoaded', () => {
+    const pasteSummaryText = document.getElementById('paste-summary-text');
+    if (pasteSummaryText) {
+        pasteSummaryText.addEventListener('input', previewParsedSummary);
+        pasteSummaryText.addEventListener('paste', () => {
+            setTimeout(previewParsedSummary, 100);
+        });
+    }
+});
 
 // Config functions are initialized in the main DOMContentLoaded
