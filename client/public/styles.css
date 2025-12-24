@@ -366,6 +366,23 @@ body {
     box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
 }
 
+/* Construction fields */
+.construction-fields {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin: 15px 0;
+    border: 2px solid #e0e0e0;
+}
+
+.construction-fields .form-group {
+    margin-bottom: 15px;
+}
+
+.construction-fields .form-group:last-child {
+    margin-bottom: 0;
+}
+
 /* Summary Cards */
 .summary-cards {
     display: grid;

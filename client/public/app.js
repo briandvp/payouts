@@ -261,9 +261,71 @@ function setupEventListeners() {
         await createTransaction();
     });
 
+    // Category change - mostrar/ocultar campos de construcción
+    const categorySelect = document.getElementById('category');
+    if (categorySelect) {
+        categorySelect.addEventListener('change', (e) => {
+            toggleConstructionFields(e.target.value === 'Construcción');
+        });
+    }
+
+    // Calcular total de construcción en tiempo real
+    const quantityInput = document.getElementById('quantity');
+    const unitPriceInput = document.getElementById('unitPrice');
+    const amountInput = document.getElementById('amount');
+    
+    if (quantityInput && unitPriceInput && amountInput) {
+        const calculateConstructionTotal = () => {
+            const category = document.getElementById('category').value;
+            if (category === 'Construcción') {
+                const quantity = parseFloat(quantityInput.value) || 0;
+                const unitPrice = parseFloat(unitPriceInput.value) || 0;
+                const total = quantity * unitPrice;
+                
+                const totalDisplay = document.getElementById('construction-total');
+                if (totalDisplay) {
+                    totalDisplay.textContent = `$${total.toFixed(2)}`;
+                }
+                
+                // Actualizar el campo de monto automáticamente
+                amountInput.value = total.toFixed(2);
+            }
+        };
+        
+        quantityInput.addEventListener('input', calculateConstructionTotal);
+        unitPriceInput.addEventListener('input', calculateConstructionTotal);
+    }
+
     // Modal close - solo con el botón de cerrar
     document.querySelector('.close').addEventListener('click', closeModal);
     // Removido: ya no se cierra al hacer clic fuera del modal
+}
+
+// Toggle construction fields
+function toggleConstructionFields(show) {
+    const constructionFields = document.getElementById('construction-fields');
+    const amountInput = document.getElementById('amount');
+    const amountHelp = document.getElementById('amount-help');
+    
+    if (constructionFields) {
+        constructionFields.style.display = show ? 'block' : 'none';
+    }
+    
+    if (amountInput) {
+        if (show) {
+            amountInput.readOnly = true;
+            amountInput.style.background = '#f5f5f5';
+            amountInput.style.cursor = 'not-allowed';
+        } else {
+            amountInput.readOnly = false;
+            amountInput.style.background = 'white';
+            amountInput.style.cursor = 'text';
+        }
+    }
+    
+    if (amountHelp) {
+        amountHelp.style.display = show ? 'block' : 'none';
+    }
 }
 
 // Setup navigation
@@ -372,10 +434,16 @@ function displayTransactions(transactions) {
         const discountAmount = transaction.discountAmount || (parseFloat(transaction.amount) * discountPercentage / 100);
         const finalAmount = transaction.finalAmount || (parseFloat(transaction.amount) - discountAmount);
         
+        // Información adicional para construcción
+        let constructionInfo = '';
+        if (transaction.category === 'Construcción' && transaction.quantity && transaction.unitPrice) {
+            constructionInfo = `<br><small style="color: #666;">${transaction.quantity} × $${parseFloat(transaction.unitPrice).toFixed(2)}</small>`;
+        }
+        
         return `
         <tr>
             <td>${formatDate(transaction.date)}</td>
-            <td>${transaction.description}</td>
+            <td>${transaction.description}${constructionInfo}</td>
             <td>${transaction.category}</td>
             <td><strong>$${parseFloat(transaction.amount).toFixed(2)}</strong></td>
             <td>${discountPercentage > 0 ? `${discountPercentage.toFixed(2)}% ($${discountAmount.toFixed(2)})` : '-'}</td>
@@ -455,7 +523,9 @@ async function editTransaction(id) {
             description: transaction.description,
             category: transaction.category,
             date: transaction.date,
-            discountPercentage: transaction.discountPercentage || 0
+            discountPercentage: transaction.discountPercentage || 0,
+            quantity: transaction.quantity,
+            unitPrice: transaction.unitPrice
         };
         
         // Llenar el formulario con los datos de la transacción
@@ -464,6 +534,20 @@ async function editTransaction(id) {
         document.getElementById('category').value = transaction.category;
         document.getElementById('date').value = transaction.date.split('T')[0];
         document.getElementById('discountPercentage').value = transaction.discountPercentage || 0;
+        
+        // Mostrar/ocultar campos de construcción
+        toggleConstructionFields(transaction.category === 'Construcción');
+        
+        // Llenar campos de construcción si aplica
+        if (transaction.category === 'Construcción') {
+            document.getElementById('quantity').value = transaction.quantity || '';
+            document.getElementById('unitPrice').value = transaction.unitPrice || '';
+            // Recalcular total
+            const quantity = parseFloat(transaction.quantity) || 0;
+            const unitPrice = parseFloat(transaction.unitPrice) || 0;
+            const total = quantity * unitPrice;
+            document.getElementById('construction-total').textContent = `$${total.toFixed(2)}`;
+        }
         
         // Cambiar el título del modal
         document.getElementById('modal-title').textContent = 'Editar Registro';
@@ -1146,6 +1230,8 @@ function openModal() {
         document.getElementById('date').value = new Date().toISOString().split('T')[0];
         document.getElementById('category').value = '';
         document.getElementById('discountPercentage').value = 0;
+        // Ocultar campos de construcción
+        toggleConstructionFields(false);
     }
 }
 
@@ -1159,6 +1245,11 @@ function closeModal() {
     document.getElementById('modal-body').innerHTML = '';
     editingTransactionId = null; // Resetear el ID de edición
     previousTransactionData = null; // Resetear datos anteriores
+    // Ocultar campos de construcción y resetear
+    toggleConstructionFields(false);
+    document.getElementById('quantity').value = '';
+    document.getElementById('unitPrice').value = '';
+    document.getElementById('construction-total').textContent = '$0.00';
 }
 
 // Utility functions
