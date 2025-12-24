@@ -16,6 +16,8 @@ let currentYear = new Date().getFullYear();
 let allTransactions = [];
 let editingTransactionId = null;
 let previousTransactionData = null; // Para guardar datos antes de editar
+let editingSwapId = null; // Para editar swaps
+let previousSwapData = null; // Para guardar datos de swap antes de editar
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -77,6 +79,139 @@ function setupEventListeners() {
     document.getElementById('export-pdf-btn').addEventListener('click', () => {
         exportReport('pdf');
     });
+
+    // Swap button
+    const newSwapBtn = document.getElementById('new-swap-btn');
+    if (newSwapBtn) {
+        newSwapBtn.addEventListener('click', () => {
+            openSwapModal();
+        });
+    }
+
+    // Swap form submission
+    const swapForm = document.getElementById('swap-form');
+    if (swapForm) {
+        swapForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            await saveSwap();
+        });
+
+        // Calcular en tiempo real
+        const swapAmount = document.getElementById('swap-amount');
+        const swapResult = document.getElementById('swap-result');
+        const swapFrom = document.getElementById('swap-from');
+        const swapTo = document.getElementById('swap-to');
+        
+        const updateSwapCalculations = () => {
+            const amount = parseFloat(swapAmount.value) || 0;
+            let result = parseFloat(swapResult.value) || 0;
+            
+            // Si el usuario ingresa cantidad, calcular resultado basado en una tasa estimada
+            // Por ahora, usaremos una tasa simple (1:1 para mismo tipo, o una tasa fija)
+            // En producción, esto vendría de una API de tasas de cambio
+            if (amount > 0 && result === 0) {
+                // Tasa estimada simple (puedes mejorarlo con una API real)
+                const estimatedRate = getEstimatedRate(swapFrom.value, swapTo.value);
+                result = amount * estimatedRate;
+                if (swapResult) {
+                    swapResult.value = result.toFixed(2);
+                }
+            }
+            
+            // Calcular tasa real
+            let rate = 0;
+            if (amount > 0 && result > 0) {
+                rate = result / amount;
+            }
+            
+            // Actualizar displays
+            const rateDisplay = document.getElementById('swap-rate-display');
+            const valueDisplay = document.getElementById('swap-value-display');
+            const totalDisplay = document.getElementById('swap-total-display');
+            const submitBtn = document.getElementById('btn-swap-submit');
+            
+            if (rateDisplay) {
+                rateDisplay.textContent = rate > 0 ? `1 ${swapFrom.value} = ${rate.toFixed(6)} ${swapTo.value}` : '-';
+            }
+            
+            if (valueDisplay) {
+                valueDisplay.textContent = amount > 0 ? `${amount} ${swapFrom.value}` : '-';
+            }
+            
+            if (totalDisplay) {
+                totalDisplay.textContent = result > 0 ? `${result.toFixed(2)} ${swapTo.value}` : `0.00 ${swapTo.value}`;
+            }
+            
+            // Habilitar botón si hay datos válidos
+            if (submitBtn) {
+                const isValid = amount > 0 && result > 0 && swapFrom.value && swapTo.value && swapFrom.value !== swapTo.value;
+                submitBtn.disabled = !isValid;
+            }
+        };
+        
+        // Función para obtener tasa estimada (puedes conectarla a una API real)
+        function getEstimatedRate(from, to) {
+            // Tasas de ejemplo - en producción esto vendría de una API
+            const rates = {
+                'USD-ARS': 1000,
+                'ARS-USD': 0.001,
+                'USD-BTC': 0.000025,
+                'BTC-USD': 40000,
+                'USD-MXN': 20,
+                'MXN-USD': 0.05,
+                'USD-EUR': 0.92,
+                'EUR-USD': 1.09
+            };
+            
+            const key = `${from}-${to}`;
+            return rates[key] || 1; // Default 1:1 si no hay tasa definida
+        }
+        
+        // Hacer getEstimatedRate disponible globalmente
+        window.getEstimatedRate = getEstimatedRate;
+        
+        if (swapAmount) {
+            swapAmount.addEventListener('input', updateSwapCalculations);
+        }
+        
+        if (swapResult) {
+            swapResult.addEventListener('input', updateSwapCalculations);
+        }
+        
+        if (swapFrom) {
+            swapFrom.addEventListener('change', () => {
+                updateSwapCalculations();
+                // Limpiar resultado cuando cambia la moneda origen
+                if (swapResult) swapResult.value = '';
+            });
+        }
+        
+        if (swapTo) {
+            swapTo.addEventListener('change', () => {
+                updateSwapCalculations();
+                // Recalcular resultado cuando cambia la moneda destino
+                if (swapAmount && swapAmount.value) {
+                    updateSwapCalculations();
+                }
+            });
+        }
+        
+        // Botón MAX
+        const btnMax = document.getElementById('btn-max-amount');
+        if (btnMax && swapAmount) {
+            btnMax.addEventListener('click', () => {
+                const balance = parseFloat(document.getElementById('swap-from-balance').textContent) || 0;
+                swapAmount.value = balance;
+                updateSwapCalculations();
+            });
+        }
+    }
+
+    // Swap modal close
+    const swapModalClose = document.querySelector('#swap-modal .close');
+    if (swapModalClose) {
+        swapModalClose.addEventListener('click', closeSwapModal);
+    }
 
     // Liquidaciones filters
     const liquidacionesMonth = document.getElementById('liquidaciones-month');
@@ -182,6 +317,11 @@ function switchSection(sectionName) {
             break;
     }
 }
+
+// Make functions global for onclick handlers
+window.editSwap = editSwap;
+window.deleteSwap = deleteSwap;
+window.reverseSwap = reverseSwap;
 
 // Load all transactions
 async function loadTransactions() {
@@ -533,21 +673,258 @@ function displayLiquidaciones(transactions) {
     }).join('');
 }
 
+// Swap functions - Storage
+function getSwaps() {
+    const swaps = localStorage.getItem('swaps');
+    return swaps ? JSON.parse(swaps) : [];
+}
+
+function saveSwaps(swaps) {
+    localStorage.setItem('swaps', JSON.stringify(swaps));
+}
+
+function saveSwapToStorage(swap) {
+    const swaps = getSwaps();
+    swaps.unshift(swap); // Agregar al inicio
+    saveSwaps(swaps);
+}
+
+function updateSwapInStorage(id, updatedSwap) {
+    const swaps = getSwaps();
+    const index = swaps.findIndex(s => s.id === id);
+    if (index !== -1) {
+        swaps[index] = updatedSwap;
+        saveSwaps(swaps);
+    }
+}
+
+function deleteSwapFromStorage(id) {
+    const swaps = getSwaps();
+    const filtered = swaps.filter(s => s.id !== id);
+    saveSwaps(filtered);
+}
+
 // Load Swap
-async function loadSwap() {
-    // Por ahora, Swap mostrará un mensaje de que está en desarrollo
-    // En el futuro se puede implementar una funcionalidad específica
+function loadSwap() {
+    const swaps = getSwaps();
+    displaySwaps(swaps);
+}
+
+// Display Swaps
+function displaySwaps(swaps) {
     const tbody = document.getElementById('swap-table-body');
-    tbody.innerHTML = `
+    
+    if (swaps.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty-state">
+                    <p>No hay swaps registrados</p>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = swaps.map(swap => {
+        const result = parseFloat(swap.amount) * parseFloat(swap.rate);
+        return `
         <tr>
-            <td colspan="7" class="empty-state">
-                <p>No hay swaps registrados</p>
-                <p style="font-size: 0.9em; margin-top: 10px; color: #999;">
-                    La funcionalidad de Swap estará disponible próximamente
-                </p>
+            <td>${formatDate(swap.date)}</td>
+            <td><strong>${swap.from}</strong></td>
+            <td><strong>${swap.to}</strong></td>
+            <td>${parseFloat(swap.amount).toFixed(2)}</td>
+            <td>${parseFloat(swap.rate).toFixed(6)}</td>
+            <td><strong>$${result.toFixed(2)}</strong></td>
+            <td>
+                <button class="btn-action btn-edit" onclick="editSwap(${swap.id})">
+                    Editar
+                </button>
+                <button class="btn-action" onclick="deleteSwap(${swap.id})">
+                    Eliminar
+                </button>
             </td>
         </tr>
     `;
+    }).join('');
+}
+
+// Swap Modal functions
+function openSwapModal() {
+    const modal = document.getElementById('swap-modal');
+    modal.style.display = 'block';
+    
+    if (!editingSwapId) {
+        document.getElementById('swap-modal-title').textContent = 'Comprar / Vender';
+        document.getElementById('swap-form').reset();
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('swap-date').value = today;
+        document.getElementById('swap-amount').value = '';
+        document.getElementById('swap-result').value = '';
+        document.getElementById('swap-rate-display').textContent = '-';
+        document.getElementById('swap-value-display').textContent = '-';
+        document.getElementById('swap-total-display').textContent = '$0.00';
+        document.getElementById('btn-swap-submit').disabled = true;
+    }
+}
+
+function closeSwapModal() {
+    const modal = document.getElementById('swap-modal');
+    modal.style.display = 'none';
+    document.getElementById('swap-form').reset();
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('swap-date').value = today;
+    document.getElementById('swap-amount').value = '';
+    document.getElementById('swap-result').value = '';
+    document.getElementById('swap-rate-display').textContent = '-';
+    document.getElementById('swap-value-display').textContent = '-';
+    document.getElementById('swap-total-display').textContent = '$0.00';
+    document.getElementById('btn-swap-submit').disabled = true;
+    editingSwapId = null;
+    previousSwapData = null;
+}
+
+// Reverse swap (intercambiar De y A)
+function reverseSwap() {
+    const fromSelect = document.getElementById('swap-from');
+    const toSelect = document.getElementById('swap-to');
+    const amountInput = document.getElementById('swap-amount');
+    const resultInput = document.getElementById('swap-result');
+    
+    // Intercambiar valores
+    const tempFrom = fromSelect.value;
+    fromSelect.value = toSelect.value;
+    toSelect.value = tempFrom;
+    
+    // Intercambiar cantidades
+    const tempAmount = amountInput.value;
+    amountInput.value = resultInput.value;
+    resultInput.value = tempAmount;
+    
+    // Recalcular
+    const event = new Event('input');
+    amountInput.dispatchEvent(event);
+}
+
+// Save Swap
+async function saveSwap() {
+    const amount = parseFloat(document.getElementById('swap-amount').value);
+    const result = parseFloat(document.getElementById('swap-result').value);
+    const rate = amount > 0 && result > 0 ? result / amount : 0;
+    
+    const formData = {
+        date: document.getElementById('swap-date').value,
+        from: document.getElementById('swap-from').value,
+        to: document.getElementById('swap-to').value,
+        amount: amount,
+        rate: rate
+    };
+
+    try {
+        if (editingSwapId) {
+            // Actualizar swap existente
+            const swaps = getSwaps();
+            const existingSwap = swaps.find(s => s.id === editingSwapId);
+            
+            if (existingSwap) {
+                const updatedSwap = {
+                    ...existingSwap,
+                    ...formData,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateSwapInStorage(editingSwapId, updatedSwap);
+                
+                // Registrar en historial
+                registerAction('editar', previousSwapData, updatedSwap);
+                
+                showSwapMessage('Swap actualizado correctamente', 'success');
+            }
+        } else {
+            // Crear nuevo swap
+            const newSwap = {
+                id: Date.now(),
+                ...formData,
+                createdAt: new Date().toISOString()
+            };
+            
+            saveSwapToStorage(newSwap);
+            
+            // Registrar en historial
+            registerAction('crear', null, { ...newSwap, type: 'swap' });
+            
+            showSwapMessage('Swap creado correctamente', 'success');
+        }
+        
+        setTimeout(() => {
+            closeSwapModal();
+            loadSwap();
+        }, 1500);
+    } catch (error) {
+        showSwapMessage('Error al guardar el swap', 'error');
+    }
+}
+
+// Edit Swap
+function editSwap(id) {
+    const swaps = getSwaps();
+    const swap = swaps.find(s => s.id === id);
+    
+    if (!swap) {
+        showSwapMessage('Swap no encontrado', 'error');
+        return;
+    }
+    
+    editingSwapId = id;
+    previousSwapData = { ...swap };
+    
+    // Llenar el formulario
+    document.getElementById('swap-date').value = swap.date;
+    document.getElementById('swap-from').value = swap.from;
+    document.getElementById('swap-to').value = swap.to;
+    document.getElementById('swap-amount').value = swap.amount;
+    
+    // Calcular resultado
+    const result = parseFloat(swap.amount) * parseFloat(swap.rate);
+    document.getElementById('swap-result').value = result.toFixed(2);
+    
+    // Cambiar título
+    document.getElementById('swap-modal-title').textContent = 'Editar Swap';
+    
+    // Actualizar cálculos
+    const event = new Event('input');
+    document.getElementById('swap-amount').dispatchEvent(event);
+    
+    // Abrir modal
+    openSwapModal();
+}
+
+// Delete Swap
+function deleteSwap(id) {
+    if (!confirm('¿Está seguro de eliminar este swap?')) {
+        return;
+    }
+    
+    const swaps = getSwaps();
+    const swap = swaps.find(s => s.id === id);
+    
+    if (swap) {
+        // Registrar eliminación en historial
+        registerAction('eliminar', { ...swap, type: 'swap' }, null);
+        
+        deleteSwapFromStorage(id);
+        showSwapMessage('Swap eliminado correctamente', 'success');
+        loadSwap();
+    }
+}
+
+// Show Swap Message
+function showSwapMessage(message, type) {
+    const modalBody = document.getElementById('swap-modal-body');
+    modalBody.innerHTML = `<div class="${type}">${message}</div>`;
+    
+    setTimeout(() => {
+        modalBody.innerHTML = '';
+    }, 3000);
 }
 
 // Historial de acciones - Funciones de almacenamiento
@@ -672,8 +1049,7 @@ function displayHistorial(actions) {
 
     tbody.innerHTML = actions.map(action => {
         const data = action.newData || action.oldData;
-        const isDeleted = action.type === 'eliminar';
-        const isEdited = action.type === 'editar';
+        const isSwap = data?.type === 'swap';
         
         let actionLabel = '';
         let actionClass = '';
@@ -682,41 +1058,76 @@ function displayHistorial(actions) {
         if (action.type === 'crear') {
             actionLabel = 'Creado';
             actionClass = 'action-crear';
-            details = 'Nueva transacción creada';
+            if (isSwap) {
+                details = `Swap: ${data.from} → ${data.to}`;
+            } else {
+                details = 'Nueva transacción creada';
+            }
         } else if (action.type === 'editar') {
             actionLabel = 'Modificado';
             actionClass = 'action-editar';
             // Mostrar cambios
             const changes = [];
             if (action.oldData && action.newData) {
-                if (action.oldData.description !== action.newData.description) {
-                    changes.push(`Descripción: "${action.oldData.description}" → "${action.newData.description}"`);
-                }
-                if (action.oldData.amount !== action.newData.amount) {
-                    changes.push(`Monto: $${action.oldData.amount} → $${action.newData.amount}`);
-                }
-                if (action.oldData.category !== action.newData.category) {
-                    changes.push(`Categoría: ${action.oldData.category} → ${action.newData.category}`);
+                if (isSwap) {
+                    if (action.oldData.from !== action.newData.from || action.oldData.to !== action.newData.to) {
+                        changes.push(`Swap: ${action.oldData.from}→${action.oldData.to} → ${action.newData.from}→${action.newData.to}`);
+                    }
+                    if (action.oldData.amount !== action.newData.amount) {
+                        changes.push(`Cantidad: ${action.oldData.amount} → ${action.newData.amount}`);
+                    }
+                    if (action.oldData.rate !== action.newData.rate) {
+                        changes.push(`Tasa: ${action.oldData.rate} → ${action.newData.rate}`);
+                    }
+                } else {
+                    if (action.oldData.description !== action.newData.description) {
+                        changes.push(`Descripción: "${action.oldData.description}" → "${action.newData.description}"`);
+                    }
+                    if (action.oldData.amount !== action.newData.amount) {
+                        changes.push(`Monto: $${action.oldData.amount} → $${action.newData.amount}`);
+                    }
+                    if (action.oldData.category !== action.newData.category) {
+                        changes.push(`Categoría: ${action.oldData.category} → ${action.newData.category}`);
+                    }
                 }
             }
-            details = changes.length > 0 ? changes.join(', ') : 'Transacción modificada';
+            details = changes.length > 0 ? changes.join(', ') : (isSwap ? 'Swap modificado' : 'Transacción modificada');
         } else if (action.type === 'eliminar') {
             actionLabel = 'Eliminado';
             actionClass = 'action-eliminar';
-            details = 'Transacción eliminada';
+            if (isSwap) {
+                details = `Swap eliminado: ${data.from} → ${data.to}`;
+            } else {
+                details = 'Transacción eliminada';
+            }
         }
         
-        const discountPercentage = data?.discountPercentage || 0;
-        const discountAmount = data?.discountAmount || (parseFloat(data?.amount || 0) * discountPercentage / 100);
-        const finalAmount = data?.finalAmount || (parseFloat(data?.amount || 0) - discountAmount);
+        // Mostrar información según el tipo
+        let description = '-';
+        let category = '-';
+        let amount = '-';
+        
+        if (isSwap) {
+            description = `Swap ${data?.from || '-'} → ${data?.to || '-'}`;
+            category = 'Swap';
+            const swapResult = (data?.amount || 0) * (data?.rate || 0);
+            amount = `$${swapResult.toFixed(2)}`;
+        } else {
+            description = data?.description || '-';
+            category = data?.category || '-';
+            const discountPercentage = data?.discountPercentage || 0;
+            const discountAmount = data?.discountAmount || (parseFloat(data?.amount || 0) * discountPercentage / 100);
+            const finalAmount = data?.finalAmount || (parseFloat(data?.amount || 0) - discountAmount);
+            amount = data?.amount ? `$${finalAmount.toFixed(2)}` : '-';
+        }
         
         return `
         <tr class="historial-row ${actionClass}">
             <td>${formatDateTime(action.timestamp)}</td>
             <td><span class="action-badge ${actionClass}">${actionLabel}</span></td>
-            <td>${data?.description || '-'}</td>
-            <td>${data?.category || '-'}</td>
-            <td><strong>${data?.amount ? `$${parseFloat(data.amount).toFixed(2)}` : '-'}</strong></td>
+            <td>${description}</td>
+            <td>${category}</td>
+            <td><strong>${amount}</strong></td>
             <td class="historial-details">${details}</td>
         </tr>
     `;

@@ -322,6 +322,89 @@
         </div>
     </div>
 
+    <!-- Modal para nuevo swap -->
+    <div id="swap-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content swap-modal-content" onclick="event.stopPropagation()">
+            <span class="close" onclick="closeSwapModal()">&times;</span>
+            <h3 id="swap-modal-title" class="swap-modal-title">Comprar / Vender</h3>
+            <form id="swap-form">
+                <!-- Sección De -->
+                <div class="swap-currency-section">
+                    <label class="swap-currency-label">De</label>
+                    <div class="swap-input-container">
+                        <input type="number" id="swap-amount" class="swap-amount-input" step="0.01" min="0" placeholder="0.00" required>
+                        <div class="swap-currency-selector">
+                            <button type="button" class="btn-max" id="btn-max-amount">MAX</button>
+                            <select id="swap-from" class="swap-currency-select" required>
+                                <option value="USD">USD</option>
+                                <option value="ARS">ARS</option>
+                                <option value="BTC">BTC</option>
+                                <option value="ETH">ETH</option>
+                                <option value="EUR">EUR</option>
+                                <option value="MXN">MXN</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="swap-balance">Balance: <span id="swap-from-balance">0.00</span></div>
+                </div>
+
+                <!-- Icono de intercambio -->
+                <div class="swap-arrow-container">
+                    <button type="button" class="swap-arrow-btn" id="swap-reverse-btn" onclick="reverseSwap()">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M7 10L12 15L17 10M7 14L12 9L17 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Sección A -->
+                <div class="swap-currency-section">
+                    <label class="swap-currency-label">A</label>
+                    <div class="swap-input-container">
+                        <input type="number" id="swap-result" class="swap-amount-input" step="0.01" min="0" placeholder="0.00">
+                        <div class="swap-currency-selector">
+                            <select id="swap-to" class="swap-currency-select" required>
+                                <option value="USD">USD</option>
+                                <option value="ARS">ARS</option>
+                                <option value="BTC">BTC</option>
+                                <option value="ETH">ETH</option>
+                                <option value="EUR">EUR</option>
+                                <option value="MXN" selected>MXN</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="swap-balance">Balance: <span id="swap-to-balance">0.00</span></div>
+                </div>
+
+                <!-- Detalles de la transacción -->
+                <div class="swap-details">
+                    <div class="swap-detail-row">
+                        <span class="swap-detail-label">Tipo de cambio</span>
+                        <span class="swap-detail-value" id="swap-rate-display">-</span>
+                    </div>
+                    <div class="swap-detail-row">
+                        <span class="swap-detail-label">Valor</span>
+                        <span class="swap-detail-value" id="swap-value-display">-</span>
+                    </div>
+                    <div class="swap-detail-row">
+                        <span class="swap-detail-label">Total a recibir</span>
+                        <span class="swap-detail-value swap-total" id="swap-total-display">$0.00</span>
+                    </div>
+                </div>
+
+                <!-- Fecha (oculta pero necesaria) -->
+                <input type="date" id="swap-date" style="display: none;" required>
+
+                <!-- Botón de acción -->
+                <button type="submit" class="btn-swap-submit" id="btn-swap-submit" disabled>
+                    Continuar
+                </button>
+
+                <div id="swap-modal-body"></div>
+            </form>
+        </div>
+    </div>
+
     <script src="app.js"></script>
 </body>
 </html>
