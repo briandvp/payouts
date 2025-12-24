@@ -19,6 +19,14 @@ let previousTransactionData = null; // Para guardar datos antes de editar
 let editingSwapId = null; // Para editar swaps
 let previousSwapData = null; // Para guardar datos de swap antes de editar
 
+// Pagination state
+const paginationState = {
+    inicio: { currentPage: 1, itemsPerPage: 10, searchTerm: '' },
+    liquidaciones: { currentPage: 1, itemsPerPage: 10, searchTerm: '' },
+    swap: { currentPage: 1, itemsPerPage: 10, searchTerm: '' },
+    historial: { currentPage: 1, itemsPerPage: 10, searchTerm: '' }
+};
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
     initializeDateFilters();
@@ -255,6 +263,44 @@ function setupEventListeners() {
         historialAction.addEventListener('change', () => loadHistorial());
     }
 
+    // Search inputs - Event listeners
+    const searchInicio = document.getElementById('search-inicio');
+    const searchLiquidaciones = document.getElementById('search-liquidaciones');
+    const searchSwap = document.getElementById('search-swap');
+    const searchHistorial = document.getElementById('search-historial');
+    
+    if (searchInicio) {
+        searchInicio.addEventListener('input', (e) => {
+            paginationState.inicio.searchTerm = e.target.value.toLowerCase();
+            paginationState.inicio.currentPage = 1;
+            filterTransactions();
+        });
+    }
+    
+    if (searchLiquidaciones) {
+        searchLiquidaciones.addEventListener('input', (e) => {
+            paginationState.liquidaciones.searchTerm = e.target.value.toLowerCase();
+            paginationState.liquidaciones.currentPage = 1;
+            loadLiquidaciones();
+        });
+    }
+    
+    if (searchSwap) {
+        searchSwap.addEventListener('input', (e) => {
+            paginationState.swap.searchTerm = e.target.value.toLowerCase();
+            paginationState.swap.currentPage = 1;
+            loadSwap();
+        });
+    }
+    
+    if (searchHistorial) {
+        searchHistorial.addEventListener('input', (e) => {
+            paginationState.historial.searchTerm = e.target.value.toLowerCase();
+            paginationState.historial.currentPage = 1;
+            loadHistorial();
+        });
+    }
+
     // Form submission
     document.getElementById('transaction-form').addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -380,10 +426,113 @@ function switchSection(sectionName) {
     }
 }
 
+// Pagination functions
+function paginateData(data, section) {
+    const state = paginationState[section];
+    const itemsPerPage = state.itemsPerPage;
+    const currentPage = state.currentPage;
+    const totalPages = Math.ceil(data.length / itemsPerPage);
+    const startIndex = (currentPage - 1) * itemsPerPage;
+    const endIndex = startIndex + itemsPerPage;
+    const paginatedData = data.slice(startIndex, endIndex);
+    
+    return {
+        data: paginatedData,
+        currentPage: currentPage,
+        totalPages: totalPages,
+        totalItems: data.length
+    };
+}
+
+function renderPagination(section, totalPages, currentPage) {
+    const container = document.getElementById(`pagination-${section}`);
+    if (!container) return;
+    
+    if (totalPages <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    let html = '';
+    
+    // Previous button
+    html += `<button class="pagination-btn" onclick="changePage('${section}', ${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
+        ← Anterior
+    </button>`;
+    
+    // Page numbers
+    const maxVisible = 5;
+    let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+    let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+    
+    if (endPage - startPage < maxVisible - 1) {
+        startPage = Math.max(1, endPage - maxVisible + 1);
+    }
+    
+    if (startPage > 1) {
+        html += `<button class="pagination-btn" onclick="changePage('${section}', 1)">1</button>`;
+        if (startPage > 2) {
+            html += `<span class="pagination-info">...</span>`;
+        }
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+        html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="changePage('${section}', ${i})">
+            ${i}
+        </button>`;
+    }
+    
+    if (endPage < totalPages) {
+        if (endPage < totalPages - 1) {
+            html += `<span class="pagination-info">...</span>`;
+        }
+        html += `<button class="pagination-btn" onclick="changePage('${section}', ${totalPages})">${totalPages}</button>`;
+    }
+    
+    // Next button
+    html += `<button class="pagination-btn" onclick="changePage('${section}', ${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
+        Siguiente →
+    </button>`;
+    
+    // Info
+    const state = paginationState[section];
+    const startItem = (currentPage - 1) * state.itemsPerPage + 1;
+    const endItem = Math.min(currentPage * state.itemsPerPage, state.totalItems || 0);
+    html += `<span class="pagination-info">Mostrando ${startItem}-${endItem} de ${state.totalItems || 0}</span>`;
+    
+    container.innerHTML = html;
+}
+
+function changePage(section, page) {
+    const state = paginationState[section];
+    const totalPages = Math.ceil((state.totalItems || 0) / state.itemsPerPage);
+    
+    if (page < 1 || page > totalPages) return;
+    
+    state.currentPage = page;
+    
+    // Reload section data
+    switch(section) {
+        case 'inicio':
+            filterTransactions();
+            break;
+        case 'liquidaciones':
+            loadLiquidaciones();
+            break;
+        case 'swap':
+            loadSwap();
+            break;
+        case 'historial':
+            loadHistorial();
+            break;
+    }
+}
+
 // Make functions global for onclick handlers
 window.editSwap = editSwap;
 window.deleteSwap = deleteSwap;
 window.reverseSwap = reverseSwap;
+window.changePage = changePage;
 
 // Load all transactions
 async function loadTransactions() {
@@ -404,14 +553,30 @@ async function loadTransactions() {
 
 // Filter transactions by month and year
 function filterTransactions() {
-    const filtered = allTransactions.filter(t => {
+    let filtered = allTransactions.filter(t => {
         const date = new Date(t.date);
         return date.getMonth() + 1 === currentMonth && 
                date.getFullYear() === currentYear;
     });
 
-    displayTransactions(filtered);
-    updateMonthlySummary(filtered);
+    // Apply search filter
+    const searchTerm = paginationState.inicio.searchTerm;
+    if (searchTerm) {
+        filtered = filtered.filter(t => {
+            const description = (t.description || '').toLowerCase();
+            const category = (t.category || '').toLowerCase();
+            return description.includes(searchTerm) || category.includes(searchTerm);
+        });
+    }
+
+        // Store total items for pagination
+        paginationState.inicio.totalItems = filtered.length;
+        
+        // Apply pagination
+        const paginated = paginateData(filtered, 'inicio');
+        displayTransactions(paginated.data);
+        renderPagination('inicio', paginated.totalPages, paginated.currentPage);
+        updateMonthlySummary(filtered); // Use all filtered for summary
 }
 
 // Display transactions in table
@@ -709,13 +874,29 @@ async function loadLiquidaciones() {
         const response = await fetch(`${API_BASE_URL}/transactions`);
         const transactions = await response.json();
         
-        const filtered = transactions.filter(t => {
+        let filtered = transactions.filter(t => {
             const date = new Date(t.date);
             return date.getMonth() + 1 === month && 
                    date.getFullYear() === year;
         });
 
-        displayLiquidaciones(filtered);
+        // Apply search filter
+        const searchTerm = paginationState.liquidaciones.searchTerm;
+        if (searchTerm) {
+            filtered = filtered.filter(t => {
+                const description = (t.description || '').toLowerCase();
+                const category = (t.category || '').toLowerCase();
+                return description.includes(searchTerm) || category.includes(searchTerm);
+            });
+        }
+
+        // Store total items for pagination
+        paginationState.liquidaciones.totalItems = filtered.length;
+        
+        // Apply pagination
+        const paginated = paginateData(filtered, 'liquidaciones');
+        displayLiquidaciones(paginated.data);
+        renderPagination('liquidaciones', paginated.totalPages, paginated.currentPage);
     } catch (error) {
         console.error('Error loading liquidaciones:', error);
         showMessage('Error al cargar las liquidaciones', 'error');
@@ -790,8 +971,26 @@ function deleteSwapFromStorage(id) {
 
 // Load Swap
 function loadSwap() {
-    const swaps = getSwaps();
-    displaySwaps(swaps);
+    let swaps = getSwaps();
+    
+    // Apply search filter
+    const searchTerm = paginationState.swap.searchTerm;
+    if (searchTerm) {
+        swaps = swaps.filter(s => {
+            const from = (s.from || '').toLowerCase();
+            const to = (s.to || '').toLowerCase();
+            const amount = (s.amount || '').toString();
+            return from.includes(searchTerm) || to.includes(searchTerm) || amount.includes(searchTerm);
+        });
+    }
+
+    // Store total items for pagination
+    paginationState.swap.totalItems = swaps.length;
+    
+    // Apply pagination
+    const paginated = paginateData(swaps, 'swap');
+    displaySwaps(paginated.data);
+    renderPagination('swap', paginated.totalPages, paginated.currentPage);
 }
 
 // Display Swaps
@@ -1109,7 +1308,30 @@ function loadHistorial() {
         // Sort by timestamp (newest first)
         actions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
 
-        displayHistorial(actions);
+        // Apply search filter
+        const searchTerm = paginationState.historial.searchTerm;
+        if (searchTerm) {
+            actions = actions.filter(a => {
+                const description = ((a.newData || a.oldData)?.description || '').toLowerCase();
+                const category = ((a.newData || a.oldData)?.category || '').toLowerCase();
+                const actionType = (a.type || '').toLowerCase();
+                const details = (a.newData || a.oldData || {}).type === 'swap' 
+                    ? `${(a.newData || a.oldData)?.from || ''} ${(a.newData || a.oldData)?.to || ''}`.toLowerCase()
+                    : '';
+                return description.includes(searchTerm) || 
+                       category.includes(searchTerm) || 
+                       actionType.includes(searchTerm) ||
+                       details.includes(searchTerm);
+            });
+        }
+
+        // Store total items for pagination
+        paginationState.historial.totalItems = actions.length;
+        
+        // Apply pagination
+        const paginated = paginateData(actions, 'historial');
+        displayHistorial(paginated.data);
+        renderPagination('historial', paginated.totalPages, paginated.currentPage);
     } catch (error) {
         console.error('Error loading historial:', error);
         showMessage('Error al cargar el historial', 'error');

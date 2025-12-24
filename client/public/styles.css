@@ -383,6 +383,74 @@ body {
     margin-bottom: 0;
 }
 
+/* Search Container */
+.search-container {
+    margin: 20px 0;
+    padding: 0 5px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 12px 20px;
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    font-size: 1em;
+    transition: border-color 0.3s;
+    box-sizing: border-box;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #1e3a5f;
+}
+
+/* Pagination */
+.pagination-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 25px;
+    padding: 20px 0;
+    flex-wrap: wrap;
+}
+
+.pagination-btn {
+    background: white;
+    border: 2px solid #ddd;
+    color: #1e3a5f;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.95em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+    min-width: 40px;
+}
+
+.pagination-btn:hover:not(:disabled) {
+    background: #1e3a5f;
+    color: white;
+    border-color: #1e3a5f;
+}
+
+.pagination-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination-btn.active {
+    background: #1e3a5f;
+    color: white;
+    border-color: #1e3a5f;
+}
+
+.pagination-info {
+    color: #666;
+    font-size: 0.9em;
+    padding: 0 10px;
+}
+
 /* Summary Cards */
 .summary-cards {
     display: grid;
