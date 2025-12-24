@@ -27,8 +27,105 @@ const paginationState = {
     historial: { currentPage: 1, itemsPerPage: 10, searchTerm: '' }
 };
 
+// Verificar autenticación antes de inicializar
+function checkAuthentication() {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const authExpiry = localStorage.getItem('authExpiry');
+    
+    if (!isAuthenticated) {
+        // No está autenticado, redirigir al login
+        window.location.href = '/lg';
+        return false;
+    }
+    
+    if (authExpiry) {
+        const now = new Date().getTime();
+        if (now >= parseInt(authExpiry)) {
+            // La sesión expiró
+            handleLogout();
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+// Manejar logout
+function handleLogout() {
+    // Limpiar datos de autenticación
+    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('authExpiry');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('authToken');
+    
+    // Redirigir al login
+    window.location.href = '/lg';
+}
+
+// Cargar información del usuario (expuesta globalmente)
+window.loadUserInfo = function loadUserInfo() {
+    const userEmail = localStorage.getItem('userEmail');
+    
+    if (userEmail) {
+        // Mapeo de emails a datos de usuario (debe coincidir con config.js)
+        const userDataMap = {
+            'brian7u7ramdon@gmail.com': {
+                name: 'Brian Gamarra',
+                email: 'brian7u7ramdon@gmail.com'
+            },
+            'admin@payouts.com': {
+                name: 'Administrador',
+                email: 'admin@payouts.com'
+            },
+            'test@test.com': {
+                name: 'Usuario Test',
+                email: 'test@test.com'
+            }
+        };
+        
+        // Obtener datos del usuario o usar valores por defecto
+        const defaultUserInfo = userDataMap[userEmail.toLowerCase()] || {
+            name: userEmail.split('@')[0].charAt(0).toUpperCase() + userEmail.split('@')[0].slice(1),
+            email: userEmail
+        };
+        
+        // Verificar si hay datos editados guardados en localStorage
+        const savedName = localStorage.getItem('userName');
+        const savedEmail = localStorage.getItem('userEmail');
+        
+        const userInfo = {
+            name: savedName || defaultUserInfo.name,
+            email: savedEmail || defaultUserInfo.email
+        };
+        
+        // Actualizar nombre en la navbar
+        const navbarUserName = document.getElementById('navbar-user-name');
+        if (navbarUserName) {
+            navbarUserName.textContent = userInfo.name;
+        }
+        
+        // Actualizar información en el dropdown
+        const dropdownUserName = document.getElementById('dropdown-user-name');
+        const dropdownUserEmail = document.getElementById('dropdown-user-email');
+        
+        if (dropdownUserName) {
+            dropdownUserName.textContent = userInfo.name;
+        }
+        
+        if (dropdownUserEmail) {
+            dropdownUserEmail.textContent = userInfo.email;
+        }
+    }
+}
+
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+    // Verificar autenticación primero
+    if (!checkAuthentication()) {
+        return; // No continuar si no está autenticado
+    }
+    
+    loadUserInfo();
     initializeDateFilters();
     setupEventListeners();
     setupNavigation();
@@ -417,14 +514,16 @@ function setupNavigation() {
         });
     }
     
-    // Config link
-    const configLink = document.getElementById('config-link');
-    if (configLink) {
-        configLink.addEventListener('click', (e) => {
+    // Config link - ahora es un enlace directo a configuracion.html, no necesita evento
+    
+    // Logout functionality
+    const logoutLinks = document.querySelectorAll('.user-dropdown-item.logout');
+    logoutLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
             e.preventDefault();
-            openConfigModal();
+            handleLogout();
         });
-    }
+    });
     
     // User menu toggle
     const userMenu = document.querySelector('.user-menu');
@@ -470,6 +569,12 @@ function switchSection(sectionName) {
         section.classList.remove('active');
     });
 
+    // Show selected section
+    const targetSection = document.getElementById(`section-${sectionName}`);
+    if (targetSection) {
+        targetSection.classList.add('active');
+    }
+
     // Remove active class from all nav buttons and links
     document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.remove('active');
@@ -477,12 +582,6 @@ function switchSection(sectionName) {
     document.querySelectorAll('.nav-link').forEach(link => {
         link.classList.remove('active');
     });
-
-    // Show selected section
-    const targetSection = document.getElementById(`section-${sectionName}`);
-    if (targetSection) {
-        targetSection.classList.add('active');
-    }
 
     // Add active class to clicked button/link
     const activeBtn = document.querySelector(`[data-section="${sectionName}"]`);
@@ -1590,12 +1689,20 @@ function formatDateTime(dateString) {
 
 function showMessage(message, type) {
     const modalBody = document.getElementById('modal-body');
-    modalBody.innerHTML = `<div class="${type}">${message}</div>`;
-    
-    setTimeout(() => {
-        modalBody.innerHTML = '';
-    }, 3000);
+    if (modalBody) {
+        modalBody.innerHTML = `<div class="${type}">${message}</div>`;
+        
+        setTimeout(() => {
+            modalBody.innerHTML = '';
+        }, 3000);
+    } else {
+        // Fallback si no hay modal-body (para uso fuera de modales)
+        alert(message);
+    }
 }
+
+// Exponer showMessage globalmente para que los módulos de configuración puedan usarla
+window.showMessage = showMessage;
 
 // Config Modal functions
 function openConfigModal() {

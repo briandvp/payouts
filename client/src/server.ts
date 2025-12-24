@@ -13,8 +13,20 @@ app.use(express.urlencoded({ extended: true }));
 // Servir archivos estáticos desde la carpeta public
 app.use(express.static(path.join(__dirname, '../public')));
 
-// Ruta principal - servir index.html
-app.get('/', (req, res) => {
+// Ruta de login - servir login.html
+app.get('/lg', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public', 'login', 'login.html'));
+});
+
+// Middleware para verificar autenticación en rutas protegidas
+const requireAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  // En una aplicación real, esto verificaría tokens JWT o sesiones
+  // Por ahora, permitimos acceso directo (la verificación se hace en el frontend)
+  next();
+};
+
+// Ruta principal - servir index.html (protegida)
+app.get('/', requireAuth, (req, res) => {
   res.sendFile(path.join(__dirname, '../public', 'index.html'));
 });
 

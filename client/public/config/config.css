@@ -1,0 +1,457 @@
+/* Estilos para la página de configuración */
+
+/* Layout principal de configuración */
+.config-page {
+    display: flex;
+    gap: 0;
+    min-height: calc(100vh - 64px);
+    background: #f5f5f5;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    max-width: 100%;
+    position: relative;
+}
+
+/* Cuando la configuración está activa, debe ocupar todo el espacio */
+.config-page.active {
+    display: flex;
+}
+
+/* Sidebar de configuración */
+.config-sidebar {
+    width: 280px;
+    background: white;
+    border-right: 1px solid #e0e0e0;
+    padding: 0;
+    position: sticky;
+    top: 64px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+}
+
+.config-sidebar-header {
+    padding: 30px 20px 20px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.config-sidebar-title {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin: 0;
+}
+
+.config-sidebar-menu {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.config-sidebar-item {
+    display: flex;
+    align-items: center;
+    padding: 14px 20px;
+    color: #666;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-left: 3px solid transparent;
+    font-size: 0.95em;
+    font-weight: 500;
+}
+
+.config-sidebar-item:hover {
+    background: #f5f5f5;
+    color: #1e3a5f;
+}
+
+.config-sidebar-item.active {
+    background: #e3f2fd;
+    color: #1e3a5f;
+    border-left-color: #1e3a5f;
+    font-weight: 600;
+}
+
+.config-sidebar-item-icon {
+    margin-right: 12px;
+    font-size: 1.2em;
+    width: 20px;
+    text-align: center;
+}
+
+/* Contenido principal de configuración */
+.config-main-content {
+    flex: 1;
+    padding: 40px;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+}
+
+.config-content-section {
+    display: none;
+}
+
+.config-content-section.active {
+    display: block;
+}
+
+.config-section-header {
+    margin-bottom: 30px;
+}
+
+.config-section-title {
+    font-size: 2em;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin: 0 0 8px 0;
+}
+
+.config-section-subtitle {
+    color: #666;
+    font-size: 1em;
+    margin: 0;
+}
+
+/* Tarjetas de configuración */
+.config-card {
+    background: white;
+    border-radius: 12px;
+    padding: 30px;
+    margin-bottom: 25px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.config-card-title {
+    font-size: 1.2em;
+    font-weight: 600;
+    color: #1e3a5f;
+    margin: 0 0 8px 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.config-card-description {
+    color: #666;
+    font-size: 0.95em;
+    margin: 0 0 20px 0;
+    line-height: 1.5;
+}
+
+/* Nivel de seguridad */
+.security-level-container {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+    margin-bottom: 30px;
+}
+
+.security-gauge-wrapper {
+    position: relative;
+    width: 150px;
+    height: 150px;
+    flex-shrink: 0;
+}
+
+#security-gauge {
+    width: 100%;
+    height: 100%;
+}
+
+.gauge-fill {
+    fill: none;
+    stroke-width: 12;
+    stroke-linecap: round;
+    stroke-dasharray: 283;
+    stroke-dashoffset: 283;
+    transition: all 0.5s ease;
+    transform: rotate(-90deg);
+    transform-origin: 50% 50%;
+}
+
+.gauge-needle {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 60px;
+    background: #333;
+    transform-origin: bottom center;
+    transform: translate(-50%, -100%) rotate(-90deg);
+    transition: transform 0.5s ease;
+    border-radius: 2px;
+    z-index: 1;
+}
+
+.security-level-info {
+    flex: 1;
+}
+
+.security-level-label {
+    font-size: 0.9em;
+    color: #666;
+    margin-bottom: 8px;
+}
+
+.security-level-text {
+    font-size: 1.5em;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.security-level-description {
+    font-size: 0.9em;
+    color: #666;
+    line-height: 1.5;
+}
+
+/* Configuración de seguridad */
+.security-setting {
+    margin-bottom: 30px;
+    padding-bottom: 30px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.security-setting:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+.security-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 0.9em;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.security-status.active {
+    background: #e3f2fd;
+    color: #1e3a5f;
+}
+
+.security-status.inactive {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.security-status-icon {
+    font-size: 1.1em;
+}
+
+/* Botones de seguridad */
+.btn-security {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.btn-security.btn-primary {
+    background: #1e3a5f;
+    color: white;
+}
+
+.btn-security.btn-primary:hover {
+    background: #2d4f7c;
+}
+
+.btn-security.btn-danger {
+    background: #dc3545;
+    color: white;
+}
+
+.btn-security.btn-danger:hover {
+    background: #c82333;
+}
+
+/* Campos de información */
+.info-field {
+    margin-bottom: 20px;
+}
+
+.info-field-label {
+    display: block;
+    font-size: 0.9em;
+    color: #666;
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+
+.info-field-value {
+    font-size: 1em;
+    color: #333;
+    font-weight: 500;
+}
+
+.info-field-with-action {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+}
+
+.info-field-with-action .info-field-value {
+    flex: 1;
+}
+
+.btn-edit-field {
+    background: none;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 6px 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+    font-size: 0.9em;
+    opacity: 0.7;
+}
+
+.btn-edit-field:hover {
+    background: #f5f5f5;
+    border-color: #1e3a5f;
+    opacity: 1;
+}
+
+.info-field-note {
+    display: block;
+    font-size: 0.85em;
+    color: #999;
+    margin-top: 4px;
+    font-style: italic;
+}
+
+.info-field-input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1em;
+    transition: border-color 0.3s;
+    background: #f8f9fa;
+}
+
+.info-field-input:focus {
+    outline: none;
+    border-color: #1e3a5f;
+    background: white;
+}
+
+.info-field-actions {
+    margin-top: 15px;
+}
+
+/* Información registrada */
+.registered-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+/* Comisiones */
+.commissions-info {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 8px;
+    margin-top: 15px;
+}
+
+.commission-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.commission-row:last-child {
+    border-bottom: none;
+}
+
+.commission-label {
+    color: #666;
+    font-size: 0.95em;
+}
+
+.commission-value {
+    color: #333;
+    font-weight: 600;
+}
+
+.commission-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #1e3a5f;
+    text-decoration: none;
+    margin-top: 15px;
+    font-size: 0.95em;
+    font-weight: 500;
+    transition: color 0.3s;
+}
+
+.commission-link:hover {
+    color: #2d4f7c;
+    text-decoration: underline;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+    .config-page {
+        flex-direction: column;
+    }
+    
+    .config-sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        top: 0;
+        border-right: none;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .config-sidebar-menu {
+        display: flex;
+        overflow-x: auto;
+        padding: 0;
+    }
+    
+    .config-sidebar-item {
+        white-space: nowrap;
+        border-left: none;
+        border-bottom: 3px solid transparent;
+    }
+    
+    .config-sidebar-item.active {
+        border-left: none;
+        border-bottom-color: #1e3a5f;
+    }
+    
+    .config-main-content {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 768px) {
+    .security-level-container {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .registered-info-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .config-card {
+        padding: 20px;
+    }
+}
+

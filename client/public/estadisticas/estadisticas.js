@@ -18,8 +18,37 @@ let statsCharts = {
     topCategories: null
 };
 
+// Verificar autenticación
+function checkAuth() {
+    const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
+    const authExpiry = localStorage.getItem('authExpiry');
+    
+    if (!isAuthenticated) {
+        window.location.href = '/lg';
+        return false;
+    }
+    
+    if (authExpiry) {
+        const now = new Date().getTime();
+        if (now >= parseInt(authExpiry)) {
+            localStorage.removeItem('isAuthenticated');
+            localStorage.removeItem('authExpiry');
+            localStorage.removeItem('userEmail');
+            window.location.href = '/lg';
+            return false;
+        }
+    }
+    
+    return true;
+}
+
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
+    // Verificar autenticación primero
+    if (!checkAuth()) {
+        return;
+    }
+    
     loadTransactions();
     setupEventListeners();
     updateLastUpdateTime();
