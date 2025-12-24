@@ -52,6 +52,12 @@ function checkAuthentication() {
 
 // Manejar logout
 function handleLogout() {
+    // Guardar el email actualizado antes de limpiar
+    const currentEmail = localStorage.getItem('userEmail');
+    if (currentEmail) {
+        localStorage.setItem('userEmailUpdated', currentEmail);
+    }
+    
     // Limpiar datos de autenticación
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('authExpiry');

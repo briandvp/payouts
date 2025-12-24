@@ -69,7 +69,15 @@ function setupLoginForm() {
 
                 localStorage.setItem('isAuthenticated', 'true');
                 localStorage.setItem('authExpiry', expiryTime.toString());
-                localStorage.setItem('userEmail', email);
+                
+                // Si hay un email actualizado guardado y el usuario hizo login con ese email,
+                // usar el email actualizado. Si no, usar el email ingresado.
+                const updatedEmail = localStorage.getItem('userEmailUpdated');
+                const emailToSave = (updatedEmail && email.toLowerCase() === updatedEmail.toLowerCase()) 
+                    ? updatedEmail 
+                    : email;
+                
+                localStorage.setItem('userEmail', emailToSave);
 
                 // Redirigir al inicio
                 window.location.href = '/';
@@ -100,12 +108,26 @@ async function performLogin(email, password) {
         'admin@payouts.com': 'admin123',
         'test@test.com': 'test123'
     };
+    
+    // Verificar si hay un email actualizado guardado
+    const updatedEmail = localStorage.getItem('userEmailUpdated');
+    
+    // Si el email ingresado es el email actualizado, validar con el email original
+    // Mapeo de emails actualizados a emails originales (para validación)
+    let emailToValidate = email.toLowerCase();
+    
+    if (updatedEmail && email.toLowerCase() === updatedEmail.toLowerCase()) {
+        // El usuario está intentando hacer login con el email actualizado
+        // Validar con el email original (asumiendo que el original era brian7u7ramdon@gmail.com)
+        // En producción, esto vendría de la base de datos
+        emailToValidate = 'brian7u7ramdon@gmail.com';
+    }
 
     // Simular delay de red
     await new Promise(resolve => setTimeout(resolve, 800));
 
     // Validar credenciales
-    if (validCredentials[email.toLowerCase()] === password) {
+    if (validCredentials[emailToValidate] === password || validCredentials[email.toLowerCase()] === password) {
         return true;
     }
 

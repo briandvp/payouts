@@ -53,8 +53,16 @@ function initConfig() {
 
 // Cargar datos del usuario
 function loadUserData() {
-    // Obtener email del usuario autenticado
-    const userEmail = localStorage.getItem('userEmail') || 'brian7u7ramdon@gmail.com';
+    console.log('[LOAD USER DATA] Iniciando carga de datos del usuario');
+    
+    // Obtener email del usuario autenticado (priorizar email actualizado)
+    const userEmailUpdated = localStorage.getItem('userEmailUpdated');
+    const userEmail = localStorage.getItem('userEmail');
+    const emailToUse = userEmailUpdated || userEmail || 'brian7u7ramdon@gmail.com';
+    
+    console.log('[LOAD USER DATA] Email actualizado guardado:', userEmailUpdated);
+    console.log('[LOAD USER DATA] Email en sesión:', userEmail);
+    console.log('[LOAD USER DATA] Email a usar:', emailToUse);
     
     // Simular datos del usuario (en producción vendría del backend)
     // Mapeo de emails a datos de usuario
@@ -80,20 +88,30 @@ function loadUserData() {
     };
     
     // Obtener datos del usuario o usar valores por defecto
-    const userInfo = userDataMap[userEmail.toLowerCase()] || {
-        email: userEmail,
-        name: userEmail.split('@')[0].charAt(0).toUpperCase() + userEmail.split('@')[0].slice(1),
+    // Si el email actualizado no está en el mapa, usar el email original para obtener los datos base
+    const originalEmail = userEmail || 'brian7u7ramdon@gmail.com';
+    const userInfo = userDataMap[originalEmail.toLowerCase()] || {
+        email: originalEmail,
+        name: originalEmail.split('@')[0].charAt(0).toUpperCase() + originalEmail.split('@')[0].slice(1),
         userId: '0000000',
         phone: 'N/A'
     };
     
+    console.log('[LOAD USER DATA] Datos base del usuario:', userInfo);
+    
     // Verificar si hay datos guardados en localStorage (editados previamente)
     const savedName = localStorage.getItem('userName');
     const savedPhone = localStorage.getItem('userPhone');
-    const savedEmail = localStorage.getItem('userEmail');
+    
+    // Priorizar email actualizado sobre el email de sesión
+    const finalEmail = userEmailUpdated || userEmail || userInfo.email;
+    
+    console.log('[LOAD USER DATA] Email final a usar:', finalEmail);
+    console.log('[LOAD USER DATA] Nombre guardado:', savedName);
+    console.log('[LOAD USER DATA] Teléfono guardado:', savedPhone);
     
     const userData = {
-        email: savedEmail || userInfo.email,
+        email: finalEmail, // Usar el email actualizado si existe
         name: savedName || userInfo.name,
         userId: userInfo.userId,
         phone: savedPhone || userInfo.phone,
@@ -102,6 +120,8 @@ function loadUserData() {
         hasTransactionPin: localStorage.getItem('transaction_pin_set') === 'true'
     };
     
+    console.log('[LOAD USER DATA] Datos finales del usuario:', userData);
+    
     // Guardar nombre en configState para uso en otras funciones
     window.configState.name = userData.name;
     window.configState.email = userData.email;
@@ -109,10 +129,23 @@ function loadUserData() {
     window.configState.hasPassword = userData.hasPassword;
     window.configState.hasTransactionPin = userData.hasTransactionPin;
     
+    console.log('[LOAD USER DATA] ConfigState actualizado:', {
+        email: window.configState.email,
+        name: window.configState.name
+    });
+    
+    // Asegurar que el email actualizado también esté en userEmail para consistencia
+    if (userEmailUpdated && userEmailUpdated !== userEmail) {
+        console.log('[LOAD USER DATA] Sincronizando userEmail con userEmailUpdated');
+        localStorage.setItem('userEmail', userEmailUpdated);
+    }
+    
     // Actualizar UI
     updateUserInfo(userData);
     updateSecuritySettings();
     updateNavbarUserInfo(userData);
+    
+    console.log('[LOAD USER DATA] ✅ Datos del usuario cargados correctamente');
 }
 
 // Actualizar información del usuario en el navbar
@@ -361,6 +394,12 @@ function updateSecurityGauge(percentage, color) {
 
 // Manejar logout
 function handleLogout() {
+    // Guardar el email actualizado antes de limpiar
+    const currentEmail = localStorage.getItem('userEmail');
+    if (currentEmail) {
+        localStorage.setItem('userEmailUpdated', currentEmail);
+    }
+    
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('authExpiry');
     localStorage.removeItem('userEmail');
@@ -382,43 +421,115 @@ function setupLogout() {
 // Editar email
 function editEmail() {
     const currentEmail = document.getElementById('config-email-display').textContent;
+    console.log('[EDIT EMAIL] Iniciando edición de correo electrónico');
+    console.log('[EDIT EMAIL] Correo actual:', currentEmail);
+    
     const newEmail = prompt('Ingresá tu nuevo correo electrónico:', currentEmail);
     
-    if (!newEmail || newEmail.trim() === '') return;
+    if (!newEmail || newEmail.trim() === '') {
+        console.log('[EDIT EMAIL] ❌ Operación cancelada: No se ingresó ningún correo');
+        return;
+    }
     
     const email = newEmail.trim();
+    console.log('[EDIT EMAIL] Correo ingresado:', email);
     
     // Validar email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
+        console.log('[EDIT EMAIL] ❌ Error: Formato de correo inválido');
+        console.log('[EDIT EMAIL] Correo rechazado:', email);
         showMessage('Por favor ingresá un correo electrónico válido', 'error');
         return;
     }
     
-    // Actualizar en la UI
-    document.getElementById('config-email-display').textContent = email;
-    const emailFieldSecurity = document.getElementById('config-email-display-security');
-    if (emailFieldSecurity) {
-        emailFieldSecurity.value = email.toUpperCase();
+    // Si el email es el mismo, no hacer nada
+    if (email.toLowerCase() === currentEmail.toLowerCase()) {
+        console.log('[EDIT EMAIL] ⚠️ Advertencia: El correo ingresado es igual al actual');
+        console.log('[EDIT EMAIL] Correo actual:', currentEmail);
+        console.log('[EDIT EMAIL] Correo ingresado:', email);
+        showMessage('El correo electrónico ingresado es el mismo que el actual', 'info');
+        return;
     }
     
-    // Actualizar en localStorage
-    localStorage.setItem('userEmail', email);
-    window.configState.email = email;
+    // Mostrar confirmación antes de guardar
+    const confirmMessage = `¿Confirmás que querés cambiar tu correo electrónico?\n\n` +
+                          `Correo actual: ${currentEmail}\n` +
+                          `Nuevo correo: ${email}`;
     
-    // Actualizar en otros lugares (navbar, dropdown)
-    updateNavbarUserInfo({
-        name: window.configState.name || localStorage.getItem('userName') || 'Usuario',
-        email: email
-    });
-    
-    // Actualizar también en la página principal si está abierta
-    if (window.loadUserInfo && typeof window.loadUserInfo === 'function') {
-        window.loadUserInfo();
+    console.log('[EDIT EMAIL] Mostrando confirmación al usuario');
+    if (!confirm(confirmMessage)) {
+        console.log('[EDIT EMAIL] ❌ Operación cancelada: Usuario rechazó la confirmación');
+        console.log('[EDIT EMAIL] Correo que se iba a cambiar:', currentEmail, '→', email);
+        return; // El usuario canceló
     }
     
-    // En producción, aquí harías una llamada al backend
-    showMessage('Correo electrónico actualizado correctamente', 'success');
+    console.log('[EDIT EMAIL] ✅ Confirmación aceptada, procediendo a guardar');
+    
+    try {
+        console.log('[EDIT EMAIL] Actualizando correo en la UI...');
+        
+        // Actualizar en la UI
+        const emailDisplay = document.getElementById('config-email-display');
+        if (!emailDisplay) {
+            console.error('[EDIT EMAIL] ❌ Error: No se encontró el elemento config-email-display');
+            throw new Error('Elemento config-email-display no encontrado');
+        }
+        emailDisplay.textContent = email;
+        console.log('[EDIT EMAIL] UI actualizada correctamente');
+        
+        const emailFieldSecurity = document.getElementById('config-email-display-security');
+        if (emailFieldSecurity) {
+            emailFieldSecurity.value = email.toUpperCase();
+            console.log('[EDIT EMAIL] Campo de seguridad actualizado');
+        } else {
+            console.warn('[EDIT EMAIL] ⚠️ Campo de seguridad no encontrado (puede ser normal)');
+        }
+        
+        console.log('[EDIT EMAIL] Guardando en localStorage...');
+        // Actualizar en localStorage (persistente incluso después del logout)
+        localStorage.setItem('userEmail', email);
+        localStorage.setItem('userEmailUpdated', email); // Guardar email actualizado de forma persistente
+        window.configState.email = email;
+        console.log('[EDIT EMAIL] ✅ Datos guardados en localStorage');
+        console.log('[EDIT EMAIL] Correo guardado:', email);
+        
+        console.log('[EDIT EMAIL] Actualizando navbar y dropdown...');
+        // Actualizar en otros lugares (navbar, dropdown)
+        updateNavbarUserInfo({
+            name: window.configState.name || localStorage.getItem('userName') || 'Usuario',
+            email: email
+        });
+        console.log('[EDIT EMAIL] Navbar actualizado');
+        
+        // Actualizar también en la página principal si está abierta
+        if (window.loadUserInfo && typeof window.loadUserInfo === 'function') {
+            console.log('[EDIT EMAIL] Actualizando información en página principal...');
+            window.loadUserInfo();
+            console.log('[EDIT EMAIL] Página principal actualizada');
+        }
+        
+        console.log('[EDIT EMAIL] ✅ Cambio de correo completado exitosamente');
+        console.log('[EDIT EMAIL] Resumen:', {
+            correoAnterior: currentEmail,
+            correoNuevo: email,
+            timestamp: new Date().toISOString()
+        });
+        
+        // Mostrar alerta de confirmación
+        alert('✅ Correo electrónico actualizado correctamente\n\n' +
+              `Tu nuevo correo electrónico es: ${email}\n\n` +
+              'Recordá que para iniciar sesión deberás usar este nuevo correo con tu contraseña actual.');
+        
+        // También mostrar mensaje visual
+        showMessage('Correo electrónico actualizado correctamente', 'success');
+        
+    } catch (error) {
+        console.error('[EDIT EMAIL] ❌ Error al guardar el correo:', error);
+        console.error('[EDIT EMAIL] Stack trace:', error.stack);
+        console.error('[EDIT EMAIL] Correo que se intentaba guardar:', email);
+        showMessage('Error al actualizar el correo electrónico. Por favor, intentá nuevamente.', 'error');
+    }
 }
 
 // Editar nombre
