@@ -18,6 +18,11 @@ app.get('/lg', (req, res) => {
   res.sendFile(path.join(__dirname, '../public', 'login', 'login.html'));
 });
 
+// Ruta de registro - servir register.html
+app.get('/register', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public', 'login', 'register.html'));
+});
+
 // Middleware para verificar autenticación en rutas protegidas
 const requireAuth = (req: express.Request, res: express.Response, next: express.NextFunction) => {
   // En una aplicación real, esto verificaría tokens JWT o sesiones

@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupLoginForm();
     setupPasswordToggle();
+    setupGoogleLogin();
 });
 
 // Configurar formulario de login
@@ -198,9 +199,193 @@ document.getElementById('forgot-password')?.addEventListener('click', (e) => {
     alert('Funcionalidad de recuperación de contraseña próximamente disponible.');
 });
 
-// Manejar registro
-document.querySelector('.register-link')?.addEventListener('click', (e) => {
-    e.preventDefault();
-    alert('Funcionalidad de registro próximamente disponible.');
-});
+// El enlace de registro ahora apunta directamente a /login/register.html
+// No necesitamos interceptar el clic, el navegador manejará la navegación
+
+// Configurar login con Google
+function setupGoogleLogin() {
+    const googleButton = document.getElementById('google-login-button');
+    
+    if (!googleButton) {
+        console.log('[GOOGLE LOGIN] Botón de Google no encontrado');
+        return;
+    }
+    
+    console.log('[GOOGLE LOGIN] Configurando login con Google...');
+    
+    // Esperar a que Google Identity Services esté cargado
+    const initGoogleSignIn = () => {
+        if (window.google && window.google.accounts) {
+            console.log('[GOOGLE LOGIN] Google Identity Services cargado');
+            
+            // Inicializar Google Sign-In
+            const clientId = window.GOOGLE_CONFIG?.CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+            
+            if (clientId === 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+                console.warn('[GOOGLE LOGIN] ⚠️ Client ID no configurado. Por favor, configura tu Client ID en /login/google-config.js');
+            }
+            
+            window.google.accounts.id.initialize({
+                client_id: clientId,
+                callback: handleGoogleSignIn,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+            
+            console.log('[GOOGLE LOGIN] Google Sign-In inicializado');
+        } else {
+            // Reintentar después de un breve delay
+            setTimeout(initGoogleSignIn, 100);
+        }
+    };
+    
+    // Manejar clic en el botón de Google
+    googleButton.addEventListener('click', () => {
+        console.log('[GOOGLE LOGIN] Botón de Google clickeado');
+        
+        if (window.google && window.google.accounts) {
+            const clientId = window.GOOGLE_CONFIG?.CLIENT_ID || 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com';
+            
+            if (clientId === 'YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com') {
+                alert('⚠️ Google Client ID no configurado.\n\nPor favor, configura tu Client ID en /login/google-config.js\n\nVer instrucciones en GOOGLE_SETUP.md');
+                return;
+            }
+            
+            // Usar el método renderButton() que maneja el flujo correctamente
+            // Primero intentar mostrar One Tap
+            window.google.accounts.id.prompt((notification) => {
+                if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+                    // Si One Tap no está disponible, usar el flujo de popup
+                    console.log('[GOOGLE LOGIN] One Tap no disponible, usando flujo de popup');
+                    // Crear un div temporal para renderizar el botón
+                    const tempDiv = document.createElement('div');
+                    tempDiv.id = 'google-signin-temp';
+                    document.body.appendChild(tempDiv);
+                    
+                    window.google.accounts.id.renderButton(
+                        tempDiv,
+                        {
+                            type: 'standard',
+                            theme: 'outline',
+                            size: 'large',
+                            text: 'signin_with',
+                            width: 300,
+                            callback: handleGoogleSignIn
+                        }
+                    );
+                    
+                    // Simular clic en el botón renderizado
+                    setTimeout(() => {
+                        const renderedButton = tempDiv.querySelector('div[role="button"]');
+                        if (renderedButton) {
+                            renderedButton.click();
+                        } else {
+                            // Fallback: usar el método directo
+                            window.google.accounts.oauth2.initTokenClient({
+                                client_id: clientId,
+                                scope: 'email profile',
+                                callback: handleGoogleTokenResponse,
+                            }).requestAccessToken();
+                        }
+                    }, 100);
+                }
+            });
+        } else {
+            // Fallback: mostrar instrucciones
+            console.warn('[GOOGLE LOGIN] Google Identity Services no está cargado');
+            handleGoogleLoginManual();
+        }
+    });
+    
+    // Intentar inicializar cuando la página carga
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGoogleSignIn);
+    } else {
+        initGoogleSignIn();
+    }
+}
+
+// Manejar respuesta de Google Sign-In (One Tap)
+function handleGoogleSignIn(response) {
+    console.log('[GOOGLE LOGIN] Respuesta recibida de Google');
+    
+    try {
+        // Decodificar el JWT token
+        const payload = JSON.parse(atob(response.credential.split('.')[1]));
+        console.log('[GOOGLE LOGIN] Datos del usuario:', payload);
+        
+        const userEmail = payload.email;
+        const userName = payload.name || payload.given_name || userEmail.split('@')[0];
+        const userPicture = payload.picture;
+        
+        // Guardar sesión
+        saveGoogleSession(userEmail, userName, userPicture);
+        
+    } catch (error) {
+        console.error('[GOOGLE LOGIN] ❌ Error al procesar respuesta:', error);
+        showError('Error al iniciar sesión con Google. Por favor, intentá nuevamente.');
+    }
+}
+
+// Manejar token de OAuth2 (método alternativo)
+function handleGoogleTokenResponse(tokenResponse) {
+    console.log('[GOOGLE LOGIN] Token recibido');
+    
+    // Obtener información del usuario usando el token
+    fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: {
+            'Authorization': `Bearer ${tokenResponse.access_token}`
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log('[GOOGLE LOGIN] Datos del usuario:', data);
+        
+        const userEmail = data.email;
+        const userName = data.name || data.given_name || userEmail.split('@')[0];
+        const userPicture = data.picture;
+        
+        // Guardar sesión
+        saveGoogleSession(userEmail, userName, userPicture);
+    })
+    .catch(error => {
+        console.error('[GOOGLE LOGIN] ❌ Error al obtener datos del usuario:', error);
+        showError('Error al obtener información de Google. Por favor, intentá nuevamente.');
+    });
+}
+
+// Guardar sesión de Google
+function saveGoogleSession(userEmail, userName, userPicture) {
+    const expiryTime = new Date().getTime() + (30 * 24 * 60 * 60 * 1000); // 30 días
+    
+    localStorage.setItem('isAuthenticated', 'true');
+    localStorage.setItem('authExpiry', expiryTime.toString());
+    localStorage.setItem('userEmail', userEmail);
+    localStorage.setItem('userName', userName);
+    localStorage.setItem('userEmailUpdated', userEmail);
+    localStorage.setItem('authProvider', 'google');
+    if (userPicture) {
+        localStorage.setItem('userPicture', userPicture);
+    }
+    
+    console.log('[GOOGLE LOGIN] ✅ Sesión guardada correctamente');
+    console.log('[GOOGLE LOGIN] Email:', userEmail);
+    console.log('[GOOGLE LOGIN] Nombre:', userName);
+    
+    // Redirigir al inicio
+    window.location.href = '/';
+}
+
+// Método manual de login con Google (fallback/información)
+function handleGoogleLoginManual() {
+    console.log('[GOOGLE LOGIN] Mostrando instrucciones manuales');
+    alert('Para usar el login con Google, necesitás configurar un Client ID de Google.\n\n' +
+          'Pasos:\n' +
+          '1. Ve a https://console.cloud.google.com/\n' +
+          '2. Crea un proyecto o selecciona uno existente\n' +
+          '3. Habilita Google+ API\n' +
+          '4. Crea credenciales OAuth 2.0\n' +
+          '5. Agrega http://localhost:8080 como origen autorizado\n' +
+          '6. Reemplaza YOUR_GOOGLE_CLIENT_ID en login.js con tu Client ID real');
+}
 
