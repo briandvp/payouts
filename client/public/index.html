@@ -19,9 +19,18 @@
                     + Nuevo Registro
                 </button>
             </div>
+            <!-- Navigation Bar -->
+            <nav class="main-nav">
+                <button class="nav-btn active" data-section="inicio">Inicio</button>
+                <button class="nav-btn" data-section="liquidaciones">Liquidaciones</button>
+                <button class="nav-btn" data-section="swap">Swap</button>
+                <button class="nav-btn" data-section="historial">Historial</button>
+            </nav>
         </header>
 
-        <!-- Summary Cards -->
+        <!-- Section: Inicio -->
+        <section id="section-inicio" class="app-section active">
+            <!-- Summary Cards -->
         <div class="summary-cards" style="grid-template-columns: repeat(4, 1fr);">
             <div class="card">
                 <div class="card-label">Total de Registros</div>
@@ -79,30 +88,196 @@
                 </div>
             </div>
 
-            <!-- Table -->
-            <div class="table-container">
-                <table class="records-table">
-                    <thead>
-                        <tr>
-                            <th>Fecha</th>
-                            <th>Descripción</th>
-                            <th>Categoría</th>
-                            <th>Monto</th>
-                            <th>Descuento</th>
-                            <th>Final</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody id="transactions-table-body">
-                        <tr>
-                            <td colspan="5" class="empty-state">
-                                <p>No hay registros para este mes</p>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <!-- Table -->
+                <div class="table-container">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Descripción</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Descuento</th>
+                                <th>Final</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-table-body">
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    <p>No hay registros para este mes</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        </section>
+
+        <!-- Section: Liquidaciones -->
+        <section id="section-liquidaciones" class="app-section">
+            <div class="records-section">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>Liquidaciones</h2>
+                        <p class="section-subtitle">Gestión de liquidaciones y pagos</p>
+                    </div>
+                    <div class="section-controls">
+                        <select id="liquidaciones-month" class="filter-select">
+                            <option value="1">Enero</option>
+                            <option value="2">Febrero</option>
+                            <option value="3">Marzo</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Mayo</option>
+                            <option value="6">Junio</option>
+                            <option value="7">Julio</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+                        <select id="liquidaciones-year" class="filter-select">
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                            <option value="2026">2026</option>
+                        </select>
+                        <button class="btn-export" id="liquidaciones-export-csv">
+                            <span class="icon">📊</span>
+                            Exportar CSV
+                        </button>
+                        <button class="btn-export" id="liquidaciones-export-pdf">
+                            <span class="icon">📄</span>
+                            Exportar PDF
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Descripción</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Descuento</th>
+                                <th>Final</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liquidaciones-table-body">
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    <p>Cargando liquidaciones...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Swap -->
+        <section id="section-swap" class="app-section">
+            <div class="records-section">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>Swap</h2>
+                        <p class="section-subtitle">Intercambios y conversiones</p>
+                    </div>
+                    <button class="btn-new" id="new-swap-btn">
+                        + Nuevo Swap
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Desde</th>
+                                <th>Hacia</th>
+                                <th>Cantidad</th>
+                                <th>Tasa</th>
+                                <th>Resultado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="swap-table-body">
+                            <tr>
+                                <td colspan="7" class="empty-state">
+                                    <p>No hay swaps registrados</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section: Historial -->
+        <section id="section-historial" class="app-section">
+            <div class="records-section">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>Historial Completo</h2>
+                        <p class="section-subtitle">Todas las transacciones registradas</p>
+                    </div>
+                    <div class="section-controls">
+                        <select id="historial-month" class="filter-select">
+                            <option value="0">Todos los meses</option>
+                            <option value="1">Enero</option>
+                            <option value="2">Febrero</option>
+                            <option value="3">Marzo</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Mayo</option>
+                            <option value="6">Junio</option>
+                            <option value="7">Julio</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+                        <select id="historial-year" class="filter-select">
+                            <option value="0">Todos los años</option>
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                            <option value="2026">2026</option>
+                        </select>
+                        <select id="historial-action" class="filter-select">
+                            <option value="">Todas las acciones</option>
+                            <option value="crear">Crear</option>
+                            <option value="editar">Editar</option>
+                            <option value="eliminar">Eliminar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table class="records-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha/Hora</th>
+                                <th>Acción</th>
+                                <th>Descripción</th>
+                                <th>Categoría</th>
+                                <th>Monto</th>
+                                <th>Detalles</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historial-table-body">
+                            <tr>
+                                <td colspan="6" class="empty-state">
+                                    <p>Cargando historial...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
     </div>
 
     <!-- Modal para nuevo registro -->

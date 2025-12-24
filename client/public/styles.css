@@ -61,6 +61,123 @@ body {
     box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
 }
 
+/* Navigation Bar */
+.main-nav {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.nav-btn {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 1em;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.nav-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+.nav-btn.active {
+    background: white;
+    color: #1e3a5f;
+    border-color: white;
+}
+
+/* Sections */
+.app-section {
+    display: none;
+}
+
+.app-section.active {
+    display: block;
+}
+
+/* Estado badge */
+.estado-badge {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.estado-badge.pendiente {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.estado-badge.liquidado {
+    background: #d4edda;
+    color: #155724;
+}
+
+/* Historial de acciones */
+.historial-row {
+    transition: background-color 0.2s;
+}
+
+.historial-row.action-eliminar {
+    background-color: #ffe6e6;
+}
+
+.historial-row.action-eliminar:hover {
+    background-color: #ffcccc;
+}
+
+.historial-row.action-editar {
+    background-color: #fff9e6;
+}
+
+.historial-row.action-editar:hover {
+    background-color: #fff3cc;
+}
+
+.historial-row.action-crear {
+    background-color: #e6f7e6;
+}
+
+.historial-row.action-crear:hover {
+    background-color: #ccf2cc;
+}
+
+.action-badge {
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 0.85em;
+    font-weight: 600;
+    display: inline-block;
+}
+
+.action-badge.action-crear {
+    background: #28a745;
+    color: white;
+}
+
+.action-badge.action-editar {
+    background: #ffc107;
+    color: #856404;
+}
+
+.action-badge.action-eliminar {
+    background: #dc3545;
+    color: white;
+}
+
+.historial-details {
+    font-size: 0.9em;
+    color: #666;
+    max-width: 300px;
+}
+
 /* Summary Cards */
 .summary-cards {
     display: grid;
