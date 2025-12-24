@@ -38,7 +38,7 @@
                                     </div>
                                 </div>
                                 <div class="user-dropdown-divider"></div>
-                                <a href="#" class="user-dropdown-item">
+                                <a href="#" class="user-dropdown-item" id="config-link">
                                     <span>⚙️</span> Configuración
                                 </a>
                                 <a href="#" class="user-dropdown-item">
@@ -495,6 +495,126 @@
 
                 <div id="swap-modal-body"></div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal de Configuración -->
+    <div id="config-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content config-modal-content" onclick="event.stopPropagation()">
+            <span class="close" onclick="closeConfigModal()">&times;</span>
+            <h3 class="config-modal-title">⚙️ Configuración</h3>
+            <div class="config-tabs">
+                <button class="config-tab active" data-tab="general">General</button>
+                <button class="config-tab" data-tab="display">Visualización</button>
+                <button class="config-tab" data-tab="data">Datos</button>
+            </div>
+            
+            <!-- Tab: General -->
+            <div id="config-general" class="config-tab-content active">
+                <div class="config-section">
+                    <h4>Preferencias Generales</h4>
+                    <div class="config-item">
+                        <label class="config-label">
+                            <span>Formato de fecha</span>
+                            <select id="config-date-format" class="config-select">
+                                <option value="dd/mm/yyyy">DD/MM/YYYY</option>
+                                <option value="mm/dd/yyyy">MM/DD/YYYY</option>
+                                <option value="yyyy-mm-dd">YYYY-MM-DD</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label class="config-label">
+                            <span>Formato de moneda</span>
+                            <select id="config-currency-format" class="config-select">
+                                <option value="ARS">ARS ($)</option>
+                                <option value="USD">USD ($)</option>
+                                <option value="EUR">EUR (€)</option>
+                                <option value="MXN">MXN ($)</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label class="config-label">
+                            <span>Elementos por página</span>
+                            <select id="config-items-per-page" class="config-select">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Visualización -->
+            <div id="config-display" class="config-tab-content">
+                <div class="config-section">
+                    <h4>Opciones de Visualización</h4>
+                    <div class="config-item">
+                        <label class="config-checkbox-label">
+                            <input type="checkbox" id="config-show-construction-info" checked>
+                            <span>Mostrar información de construcción en tabla</span>
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label class="config-checkbox-label">
+                            <input type="checkbox" id="config-show-discounts" checked>
+                            <span>Mostrar columna de descuentos</span>
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label class="config-checkbox-label">
+                            <input type="checkbox" id="config-compact-view">
+                            <span>Vista compacta</span>
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <label class="config-label">
+                            <span>Tema</span>
+                            <select id="config-theme" class="config-select">
+                                <option value="light" selected>Claro</option>
+                                <option value="dark">Oscuro</option>
+                                <option value="auto">Automático</option>
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Datos -->
+            <div id="config-data" class="config-tab-content">
+                <div class="config-section">
+                    <h4>Gestión de Datos</h4>
+                    <div class="config-item">
+                        <label class="config-checkbox-label">
+                            <input type="checkbox" id="config-auto-sync">
+                            <span>Sincronización automática</span>
+                        </label>
+                    </div>
+                    <div class="config-item">
+                        <button class="btn-config-action" id="btn-export-data">
+                            📥 Exportar todos los datos
+                        </button>
+                    </div>
+                    <div class="config-item">
+                        <button class="btn-config-action btn-danger" id="btn-clear-cache">
+                            🗑️ Limpiar caché
+                        </button>
+                    </div>
+                    <div class="config-item">
+                        <button class="btn-config-action btn-danger" id="btn-reset-data">
+                            ⚠️ Restablecer datos
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="config-actions">
+                <button type="button" class="btn-cancel" onclick="closeConfigModal()">Cerrar</button>
+                <button type="button" class="btn-submit" onclick="saveConfig()">Guardar Cambios</button>
+            </div>
         </div>
     </div>
 

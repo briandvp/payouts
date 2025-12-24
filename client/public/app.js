@@ -394,6 +394,15 @@ function setupNavigation() {
         });
     }
     
+    // Config link
+    const configLink = document.getElementById('config-link');
+    if (configLink) {
+        configLink.addEventListener('click', (e) => {
+            e.preventDefault();
+            openConfigModal();
+        });
+    }
+    
     // User menu toggle
     const userMenu = document.querySelector('.user-menu');
     if (userMenu) {
@@ -591,6 +600,8 @@ window.editSwap = editSwap;
 window.deleteSwap = deleteSwap;
 window.reverseSwap = reverseSwap;
 window.changePage = changePage;
+window.closeConfigModal = closeConfigModal;
+window.saveConfig = saveConfig;
 
 // Load all transactions
 async function loadTransactions() {
@@ -1562,3 +1573,197 @@ function showMessage(message, type) {
         modalBody.innerHTML = '';
     }, 3000);
 }
+
+// Config Modal functions
+function openConfigModal() {
+    const modal = document.getElementById('config-modal');
+    if (!modal) return;
+    modal.style.display = 'block';
+    loadConfig();
+    
+    // Setup tab switching
+    const tabs = document.querySelectorAll('.config-tab');
+    tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+            const tabName = tab.getAttribute('data-tab');
+            switchConfigTab(tabName);
+        });
+    });
+    
+    // Setup action buttons
+    const exportBtn = document.getElementById('btn-export-data');
+    const clearCacheBtn = document.getElementById('btn-clear-cache');
+    const resetDataBtn = document.getElementById('btn-reset-data');
+    
+    if (exportBtn) {
+        exportBtn.onclick = exportAllData;
+    }
+    if (clearCacheBtn) {
+        clearCacheBtn.onclick = clearCache;
+    }
+    if (resetDataBtn) {
+        resetDataBtn.onclick = resetData;
+    }
+}
+
+function closeConfigModal() {
+    const modal = document.getElementById('config-modal');
+    if (modal) {
+        modal.style.display = 'none';
+    }
+}
+
+function switchConfigTab(tabName) {
+    // Remove active from all tabs and contents
+    document.querySelectorAll('.config-tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    document.querySelectorAll('.config-tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    // Add active to selected tab
+    const selectedTab = document.querySelector(`[data-tab="${tabName}"]`);
+    const selectedContent = document.getElementById(`config-${tabName}`);
+    
+    if (selectedTab) selectedTab.classList.add('active');
+    if (selectedContent) selectedContent.classList.add('active');
+}
+
+// Config storage
+function getConfig() {
+    const config = localStorage.getItem('appConfig');
+    return config ? JSON.parse(config) : {
+        dateFormat: 'dd/mm/yyyy',
+        currencyFormat: 'ARS',
+        itemsPerPage: 10,
+        showConstructionInfo: true,
+        showDiscounts: true,
+        compactView: false,
+        theme: 'light',
+        autoSync: false
+    };
+}
+
+function saveConfig() {
+    const config = {
+        dateFormat: document.getElementById('config-date-format').value,
+        currencyFormat: document.getElementById('config-currency-format').value,
+        itemsPerPage: parseInt(document.getElementById('config-items-per-page').value),
+        showConstructionInfo: document.getElementById('config-show-construction-info').checked,
+        showDiscounts: document.getElementById('config-show-discounts').checked,
+        compactView: document.getElementById('config-compact-view').checked,
+        theme: document.getElementById('config-theme').value,
+        autoSync: document.getElementById('config-auto-sync').checked
+    };
+    
+    localStorage.setItem('appConfig', JSON.stringify(config));
+    
+    // Apply config changes
+    applyConfig(config);
+    
+    // Show success message
+    alert('Configuración guardada correctamente');
+    closeConfigModal();
+}
+
+function loadConfig() {
+    const config = getConfig();
+    
+    const dateFormat = document.getElementById('config-date-format');
+    const currencyFormat = document.getElementById('config-currency-format');
+    const itemsPerPage = document.getElementById('config-items-per-page');
+    const showConstructionInfo = document.getElementById('config-show-construction-info');
+    const showDiscounts = document.getElementById('config-show-discounts');
+    const compactView = document.getElementById('config-compact-view');
+    const theme = document.getElementById('config-theme');
+    const autoSync = document.getElementById('config-auto-sync');
+    
+    if (dateFormat) dateFormat.value = config.dateFormat;
+    if (currencyFormat) currencyFormat.value = config.currencyFormat;
+    if (itemsPerPage) itemsPerPage.value = config.itemsPerPage;
+    if (showConstructionInfo) showConstructionInfo.checked = config.showConstructionInfo;
+    if (showDiscounts) showDiscounts.checked = config.showDiscounts;
+    if (compactView) compactView.checked = config.compactView;
+    if (theme) theme.value = config.theme;
+    if (autoSync) autoSync.checked = config.autoSync;
+}
+
+function applyConfig(config) {
+    // Apply items per page
+    Object.keys(paginationState).forEach(section => {
+        paginationState[section].itemsPerPage = config.itemsPerPage;
+    });
+    
+    // Apply theme
+    if (config.theme === 'dark') {
+        document.body.classList.add('dark-theme');
+    } else {
+        document.body.classList.remove('dark-theme');
+    }
+    
+    // Reload current section to apply changes
+    const activeSection = document.querySelector('.app-section.active');
+    if (activeSection) {
+        const sectionId = activeSection.id;
+        if (sectionId === 'section-inicio') {
+            filterTransactions();
+        } else if (sectionId === 'section-liquidaciones') {
+            loadLiquidaciones();
+        } else if (sectionId === 'section-swap') {
+            loadSwap();
+        } else if (sectionId === 'section-historial') {
+            loadHistorial();
+        }
+    }
+}
+
+function exportAllData() {
+    const data = {
+        transactions: allTransactions,
+        swaps: getSwaps(),
+        historial: getHistorialActions(),
+        config: getConfig(),
+        exportDate: new Date().toISOString()
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `payouts-backup-${new Date().toISOString().split('T')[0]}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+    
+    alert('Datos exportados correctamente');
+}
+
+function clearCache() {
+    if (confirm('¿Está seguro de limpiar la caché? Esto eliminará los swaps y el historial local.')) {
+        localStorage.removeItem('swaps');
+        localStorage.removeItem('historialActions');
+        alert('Caché limpiada correctamente');
+        // Reload current section
+        const activeSection = document.querySelector('.app-section.active');
+        if (activeSection) {
+            const sectionId = activeSection.id;
+            if (sectionId === 'section-swap') {
+                loadSwap();
+            } else if (sectionId === 'section-historial') {
+                loadHistorial();
+            }
+        }
+    }
+}
+
+function resetData() {
+    if (confirm('⚠️ ADVERTENCIA: ¿Está seguro de restablecer todos los datos? Esta acción no se puede deshacer.')) {
+        if (confirm('Esta acción eliminará TODOS los datos locales. ¿Continuar?')) {
+            localStorage.clear();
+            alert('Datos restablecidos. La página se recargará.');
+            location.reload();
+        }
+    }
+}
+
+// Config functions are initialized in the main DOMContentLoaded
