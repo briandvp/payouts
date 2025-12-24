@@ -7,6 +7,55 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <!-- Top Navbar -->
+    <nav class="top-navbar">
+        <div class="navbar-container">
+            <div class="navbar-left">
+                <div class="navbar-logo">
+                    <span class="logo-text">💰 Payouts</span>
+                </div>
+                <div class="navbar-links">
+                    <a href="#" class="nav-link" data-section="inicio">Inicio</a>
+                    <a href="#" class="nav-link" data-section="liquidaciones">Liquidaciones</a>
+                    <a href="#" class="nav-link" data-section="swap">Swap</a>
+                    <a href="#" class="nav-link" data-section="historial">Historial</a>
+                </div>
+            </div>
+            <div class="navbar-right">
+                <div class="navbar-actions">
+                    <div class="user-menu">
+                        <div class="user-avatar">
+                            <span>👤</span>
+                        </div>
+                        <span class="user-name">Usuario</span>
+                        <div class="user-dropdown">
+                            <div class="user-dropdown-content">
+                                <div class="user-info">
+                                    <div class="user-avatar-large">👤</div>
+                                    <div class="user-details">
+                                        <div class="user-name-large">Usuario</div>
+                                        <div class="user-email">usuario@ejemplo.com</div>
+                                    </div>
+                                </div>
+                                <div class="user-dropdown-divider"></div>
+                                <a href="#" class="user-dropdown-item">
+                                    <span>⚙️</span> Configuración
+                                </a>
+                                <a href="#" class="user-dropdown-item">
+                                    <span>📊</span> Estadísticas
+                                </a>
+                                <div class="user-dropdown-divider"></div>
+                                <a href="#" class="user-dropdown-item logout">
+                                    <span>🚪</span> Cerrar Sesión
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
     <div class="app-container">
         <!-- Header -->
         <header class="main-header">
@@ -19,13 +68,6 @@
                     + Nuevo Registro
                 </button>
             </div>
-            <!-- Navigation Bar -->
-            <nav class="main-nav">
-                <button class="nav-btn active" data-section="inicio">Inicio</button>
-                <button class="nav-btn" data-section="liquidaciones">Liquidaciones</button>
-                <button class="nav-btn" data-section="swap">Swap</button>
-                <button class="nav-btn" data-section="historial">Historial</button>
-            </nav>
         </header>
 
         <!-- Section: Inicio -->

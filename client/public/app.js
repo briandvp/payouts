@@ -376,11 +376,57 @@ function toggleConstructionFields(show) {
 
 // Setup navigation
 function setupNavigation() {
-    const navButtons = document.querySelectorAll('.nav-btn');
-    navButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const section = btn.getAttribute('data-section');
+    // Navbar links
+    const navLinks = document.querySelectorAll('.nav-link');
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const section = link.getAttribute('data-section');
             switchSection(section);
+        });
+    });
+    
+    // Logo click - go to inicio
+    const logo = document.querySelector('.logo-text');
+    if (logo) {
+        logo.addEventListener('click', () => {
+            switchSection('inicio');
+        });
+    }
+    
+    // User menu toggle
+    const userMenu = document.querySelector('.user-menu');
+    if (userMenu) {
+        userMenu.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const dropdown = userMenu.querySelector('.user-dropdown');
+            if (dropdown) {
+                const isVisible = dropdown.style.display === 'block';
+                // Close all dropdowns first
+                document.querySelectorAll('.user-dropdown').forEach(d => {
+                    d.style.display = 'none';
+                });
+                // Toggle current dropdown
+                if (!isVisible) {
+                    dropdown.style.display = 'block';
+                }
+            }
+        });
+    }
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.user-menu')) {
+            document.querySelectorAll('.user-dropdown').forEach(dropdown => {
+                dropdown.style.display = 'none';
+            });
+        }
+    });
+    
+    // Prevent dropdown from closing when clicking inside
+    document.querySelectorAll('.user-dropdown').forEach(dropdown => {
+        dropdown.addEventListener('click', (e) => {
+            e.stopPropagation();
         });
     });
 }
@@ -392,9 +438,12 @@ function switchSection(sectionName) {
         section.classList.remove('active');
     });
 
-    // Remove active class from all nav buttons
+    // Remove active class from all nav buttons and links
     document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.classList.remove('active');
+    });
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
     });
 
     // Show selected section
@@ -403,11 +452,20 @@ function switchSection(sectionName) {
         targetSection.classList.add('active');
     }
 
-    // Add active class to clicked button
+    // Add active class to clicked button/link
     const activeBtn = document.querySelector(`[data-section="${sectionName}"]`);
     if (activeBtn) {
         activeBtn.classList.add('active');
     }
+    
+    // Also update navbar links
+    document.querySelectorAll('.nav-link').forEach(link => {
+        if (link.getAttribute('data-section') === sectionName) {
+            link.classList.add('active');
+        } else {
+            link.classList.remove('active');
+        }
+    });
 
     // Load section-specific data
     switch(sectionName) {
