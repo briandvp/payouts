@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sistema de Registro de Transacciones</title>
     <link rel="stylesheet" href="styles.css">
+    <!-- Chart.js for statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Lodash for statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
     <!-- Top Navbar -->
@@ -41,7 +47,7 @@
                                 <a href="#" class="user-dropdown-item" id="config-link">
                                     <span>⚙️</span> Configuración
                                 </a>
-                                <a href="#" class="user-dropdown-item">
+                                <a href="estadisticas.html" class="user-dropdown-item">
                                     <span>📊</span> Estadísticas
                                 </a>
                                 <div class="user-dropdown-divider"></div>
@@ -346,6 +352,8 @@
                 <div class="pagination-container" id="pagination-historial"></div>
             </div>
         </section>
+
+        <!-- Section: Estadísticas - Moved to separate page (estadisticas.html) -->
     </div>
 
     <!-- Modal para nuevo registro -->
