@@ -1,0 +1,469 @@
+/* Corporate Statistics Page Styles */
+
+/* Corporate Header */
+.corporate-header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2d4f7c 100%);
+    color: white;
+    padding: 20px 0;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.corporate-header-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.corporate-logo-section {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.corporate-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: white;
+    font-size: 1.5em;
+    font-weight: 700;
+    transition: opacity 0.3s;
+}
+
+.corporate-logo:hover {
+    opacity: 0.9;
+}
+
+.logo-icon {
+    font-size: 1.3em;
+}
+
+.corporate-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9em;
+    opacity: 0.9;
+}
+
+.corporate-breadcrumb a {
+    color: white;
+    text-decoration: none;
+    transition: opacity 0.3s;
+}
+
+.corporate-breadcrumb a:hover {
+    opacity: 0.8;
+}
+
+.breadcrumb-separator {
+    opacity: 0.6;
+}
+
+.breadcrumb-current {
+    font-weight: 500;
+}
+
+.corporate-header-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.corporate-btn-secondary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    background: rgba(255, 255, 255, 0.15);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    font-size: 0.9em;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.corporate-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.corporate-btn-secondary svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Main Content */
+.corporate-main {
+    min-height: calc(100vh - 200px);
+    background: #f5f7fa;
+    padding: 40px 0;
+}
+
+.corporate-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 30px;
+}
+
+/* Page Header */
+.corporate-page-header {
+    background: white;
+    padding: 30px 40px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    margin-bottom: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.page-header-content {
+    flex: 1;
+}
+
+.page-title {
+    font-size: 2.2em;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin: 0 0 8px 0;
+}
+
+.page-subtitle {
+    font-size: 1.1em;
+    color: #666;
+    margin: 0;
+}
+
+.page-header-controls {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+.corporate-select-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.corporate-label {
+    font-size: 0.95em;
+    font-weight: 600;
+    color: #333;
+}
+
+.corporate-select {
+    padding: 10px 15px;
+    border: 2px solid #e0e0e0;
+    border-radius: 6px;
+    font-size: 0.95em;
+    background: white;
+    cursor: pointer;
+    transition: border-color 0.3s;
+    min-width: 150px;
+}
+
+.corporate-select:focus {
+    outline: none;
+    border-color: #1e3a5f;
+}
+
+/* Corporate Section */
+.corporate-section {
+    background: white;
+    padding: 30px 40px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    margin-bottom: 30px;
+}
+
+.section-title {
+    font-size: 1.5em;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin: 0 0 25px 0;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #f0f0f0;
+}
+
+/* KPI Grid */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+}
+
+.kpi-card {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 25px;
+    transition: all 0.3s;
+}
+
+.kpi-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+.kpi-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.kpi-icon-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.kpi-icon-success {
+    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+    color: white;
+}
+
+.kpi-icon-warning {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+}
+
+.kpi-icon-info {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    color: white;
+}
+
+.kpi-label {
+    font-size: 0.9em;
+    color: #666;
+    font-weight: 500;
+}
+
+.kpi-value {
+    font-size: 2em;
+    font-weight: 700;
+    color: #1e3a5f;
+    margin-bottom: 8px;
+}
+
+.kpi-change {
+    font-size: 0.85em;
+    color: #666;
+}
+
+.kpi-change-indicator {
+    font-weight: 600;
+}
+
+.kpi-change-indicator.positive {
+    color: #28a745;
+}
+
+.kpi-change-indicator.negative {
+    color: #dc3545;
+}
+
+/* Charts Grid */
+.charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+    gap: 25px;
+}
+
+.chart-card {
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 25px;
+    transition: all 0.3s;
+}
+
+.chart-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.chart-card-header {
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.chart-title {
+    font-size: 1.2em;
+    font-weight: 600;
+    color: #1e3a5f;
+    margin: 0 0 5px 0;
+}
+
+.chart-subtitle {
+    font-size: 0.85em;
+    color: #666;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+/* Analysis Grid */
+.analysis-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+    gap: 25px;
+}
+
+.analysis-card {
+    background: #f8f9fa;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 25px;
+}
+
+.analysis-card-header {
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.analysis-card-title {
+    font-size: 1.1em;
+    font-weight: 600;
+    color: #1e3a5f;
+    margin: 0 0 5px 0;
+}
+
+.analysis-card-subtitle {
+    font-size: 0.85em;
+    color: #666;
+}
+
+.analysis-table-wrapper {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.corporate-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.corporate-table thead {
+    position: sticky;
+    top: 0;
+    background: #f8f9fa;
+    z-index: 10;
+}
+
+.corporate-table th {
+    text-align: left;
+    padding: 12px;
+    color: #333;
+    font-weight: 600;
+    font-size: 0.9em;
+    border-bottom: 2px solid #e0e0e0;
+    background: #f8f9fa;
+}
+
+.corporate-table td {
+    padding: 12px;
+    border-bottom: 1px solid #f0f0f0;
+    color: #333;
+    font-size: 0.9em;
+}
+
+.corporate-table tbody tr:hover {
+    background: white;
+}
+
+.corporate-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.empty-state {
+    text-align: center;
+    color: #999;
+    font-style: italic;
+    padding: 20px;
+}
+
+/* Corporate Footer */
+.corporate-footer {
+    background: #1e3a5f;
+    color: white;
+    padding: 25px 0;
+    margin-top: 50px;
+}
+
+.footer-content {
+    text-align: center;
+    font-size: 0.9em;
+}
+
+.footer-content p {
+    margin: 5px 0;
+    opacity: 0.9;
+}
+
+.footer-meta {
+    opacity: 0.7;
+    font-size: 0.85em;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .analysis-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .corporate-header-container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .corporate-page-header {
+        flex-direction: column;
+    }
+    
+    .page-title {
+        font-size: 1.8em;
+    }
+    
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .corporate-section {
+        padding: 20px;
+    }
+}
+

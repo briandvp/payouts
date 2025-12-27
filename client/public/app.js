@@ -129,6 +129,11 @@ window.loadUserInfo = function loadUserInfo() {
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
+    // No ejecutar si estamos en la página de login
+    if (window.location.pathname === '/lg' || window.location.pathname.startsWith('/login/')) {
+        return;
+    }
+    
     // Verificar autenticación primero
     if (!checkAuthentication()) {
         return; // No continuar si no está autenticado

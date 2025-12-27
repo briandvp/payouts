@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas y Análisis - Payouts</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="estadisticas.css">
+    <!-- Chart.js for statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Lodash for statistics -->
+    <script src="https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+    <!-- Corporate Header -->
+    <header class="corporate-header">
+        <div class="corporate-header-container">
+            <div class="corporate-logo-section">
+                <a href="../index.html" class="corporate-logo">
+                    <span class="logo-icon">💰</span>
+                    <span class="logo-text">Payouts</span>
+                </a>
+                <div class="corporate-breadcrumb">
+                    <a href="../index.html">Inicio</a>
+                    <span class="breadcrumb-separator">/</span>
+                    <span class="breadcrumb-current">Estadísticas y Análisis</span>
+                </div>
+            </div>
+            <div class="corporate-header-actions">
+                <button class="corporate-btn-secondary" id="export-stats-excel">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Exportar Excel
+                </button>
+                <button class="corporate-btn-secondary" id="export-stats-pdf">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                    Exportar PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="corporate-main">
+        <div class="corporate-container">
+            <!-- Page Header -->
+            <div class="corporate-page-header">
+                <div class="page-header-content">
+                    <h1 class="page-title">Estadísticas y Análisis Financiero</h1>
+                    <p class="page-subtitle">Análisis detallado de transacciones y tendencias financieras</p>
+                </div>
+                <div class="page-header-controls">
+                    <div class="corporate-select-wrapper">
+                        <label for="stats-year" class="corporate-label">Período:</label>
+                        <select id="stats-year" class="corporate-select">
+                            <option value="0">Todos los años</option>
+                            <option value="2024">2024</option>
+                            <option value="2025" selected>2025</option>
+                            <option value="2026">2026</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Performance Indicators -->
+            <section class="corporate-section">
+                <h2 class="section-title">Indicadores Clave de Rendimiento</h2>
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon kpi-icon-primary">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="1" x2="12" y2="23"></line>
+                                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                                </svg>
+                            </div>
+                            <div class="kpi-label">Gasto Total</div>
+                        </div>
+                        <div class="kpi-value" id="metric-total-spent">$0.00</div>
+                        <div class="kpi-change" id="metric-total-change">
+                            <span class="kpi-change-indicator">-</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon kpi-icon-success">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                    <polyline points="17 6 23 6 23 12"></polyline>
+                                </svg>
+                            </div>
+                            <div class="kpi-label">Promedio Mensual</div>
+                        </div>
+                        <div class="kpi-value" id="metric-monthly-avg">$0.00</div>
+                        <div class="kpi-change" id="metric-avg-change">
+                            <span class="kpi-change-indicator">-</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon kpi-icon-warning">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+                                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                                    <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                                </svg>
+                            </div>
+                            <div class="kpi-label">Categoría Principal</div>
+                        </div>
+                        <div class="kpi-value" id="metric-top-category">-</div>
+                        <div class="kpi-change" id="metric-category-amount">
+                            <span class="kpi-change-indicator">-</span>
+                        </div>
+                    </div>
+
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <div class="kpi-icon kpi-icon-info">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="20" x2="18" y2="10"></line>
+                                    <line x1="12" y1="20" x2="12" y2="4"></line>
+                                    <line x1="6" y1="20" x2="6" y2="14"></line>
+                                </svg>
+                            </div>
+                            <div class="kpi-label">Total Transacciones</div>
+                        </div>
+                        <div class="kpi-value" id="metric-total-transactions">0</div>
+                        <div class="kpi-change" id="metric-transactions-change">
+                            <span class="kpi-change-indicator">-</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="corporate-section">
+                <h2 class="section-title">Análisis Visual</h2>
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <h3 class="chart-title">Gastos por Mes</h3>
+                            <div class="chart-subtitle">Distribución mensual de gastos</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-monthly-expenses"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <h3 class="chart-title">Distribución por Categoría</h3>
+                            <div class="chart-subtitle">Proporción de gastos por categoría</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-category-pie"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <h3 class="chart-title">Tendencia de Gastos</h3>
+                            <div class="chart-subtitle">Evolución temporal de los gastos</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-trend-line"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-card-header">
+                            <h3 class="chart-title">Top 5 Categorías</h3>
+                            <div class="chart-subtitle">Categorías con mayor gasto</div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-top-categories"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Detailed Analysis -->
+            <section class="corporate-section">
+                <h2 class="section-title">Análisis Detallado</h2>
+                <div class="analysis-grid">
+                    <div class="analysis-card">
+                        <div class="analysis-card-header">
+                            <h3 class="analysis-card-title">Estadísticas Generales</h3>
+                            <div class="analysis-card-subtitle">Métricas estadísticas fundamentales</div>
+                        </div>
+                        <div class="analysis-table-wrapper">
+                            <table class="corporate-table">
+                                <tbody id="stats-general-table">
+                                    <tr><td colspan="2" class="empty-state">Cargando...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="analysis-card">
+                        <div class="analysis-card-header">
+                            <h3 class="analysis-card-title">Análisis por Categoría</h3>
+                            <div class="analysis-card-subtitle">Desglose detallado por categoría</div>
+                        </div>
+                        <div class="analysis-table-wrapper">
+                            <table class="corporate-table">
+                                <thead>
+                                    <tr>
+                                        <th>Categoría</th>
+                                        <th>Total</th>
+                                        <th>%</th>
+                                        <th>Promedio</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stats-category-table">
+                                    <tr><td colspan="4" class="empty-state">Cargando...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="analysis-card">
+                        <div class="analysis-card-header">
+                            <h3 class="analysis-card-title">Análisis Temporal</h3>
+                            <div class="analysis-card-subtitle">Evolución mensual de gastos</div>
+                        </div>
+                        <div class="analysis-table-wrapper">
+                            <table class="corporate-table">
+                                <thead>
+                                    <tr>
+                                        <th>Mes</th>
+                                        <th>Total</th>
+                                        <th>Promedio</th>
+                                        <th>Transacciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="stats-temporal-table">
+                                    <tr><td colspan="4" class="empty-state">Cargando...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="corporate-footer">
+        <div class="corporate-container">
+            <div class="footer-content">
+                <p>&copy; 2025 Payouts. Sistema de Gestión Financiera.</p>
+                <p class="footer-meta">Última actualización: <span id="last-update"></span></p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="estadisticas.js"></script>
+</body>
+</html>
+

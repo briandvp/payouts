@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración - Payouts</title>
+    <link rel="stylesheet" href="../styles.css">
+    <link rel="stylesheet" href="config.css">
+</head>
+<body>
+    <!-- Top Navbar -->
+    <nav class="top-navbar">
+        <div class="navbar-container">
+            <div class="navbar-left">
+                <div class="navbar-logo">
+                    <a href="../index.html" class="logo-text">💰 Payouts</a>
+                </div>
+                <div class="navbar-links">
+                    <a href="../index.html" class="nav-link">Inicio</a>
+                    <a href="../index.html#liquidaciones" class="nav-link">Liquidaciones</a>
+                    <a href="../index.html#swap" class="nav-link">Swap</a>
+                    <a href="../index.html#historial" class="nav-link">Historial</a>
+                </div>
+            </div>
+            <div class="navbar-right">
+                <div class="navbar-actions">
+                    <div class="user-menu">
+                        <div class="user-avatar">
+                            <span>👤</span>
+                        </div>
+                        <span class="user-name" id="config-navbar-user-name">Usuario</span>
+                        <div class="user-dropdown">
+                            <div class="user-dropdown-content">
+                                <div class="user-info">
+                                    <div class="user-avatar-large">👤</div>
+                                    <div class="user-details">
+                                        <div class="user-name-large">Usuario</div>
+                                        <div class="user-email">usuario@ejemplo.com</div>
+                                    </div>
+                                </div>
+                                <div class="user-dropdown-divider"></div>
+                                <a href="configuracion.html" class="user-dropdown-item">
+                                    <span>⚙️</span> Configuración
+                                </a>
+                                <a href="../estadisticas/estadisticas.html" class="user-dropdown-item">
+                                    <span>📊</span> Estadísticas
+                                </a>
+                                <div class="user-dropdown-divider"></div>
+                                <a href="#" class="user-dropdown-item logout" id="logout-link">
+                                    <span>🚪</span> Cerrar Sesión
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Configuración Page -->
+    <div class="config-page">
+        <!-- Sidebar -->
+        <aside class="config-sidebar">
+            <div class="config-sidebar-header">
+                <h2 class="config-sidebar-title">Configuración</h2>
+            </div>
+            <ul class="config-sidebar-menu">
+                <li>
+                    <a href="#" class="config-sidebar-item active" data-tab="cuenta">
+                        <span class="config-sidebar-item-icon">👤</span>
+                        Cuenta
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="config-sidebar-item" data-tab="seguridad">
+                        <span class="config-sidebar-item-icon">🔒</span>
+                        Seguridad
+                    </a>
+                </li>
+                <li>
+                    <a href="#" class="config-sidebar-item" data-tab="notificaciones">
+                        <span class="config-sidebar-item-icon">🔔</span>
+                        Notificaciones
+                    </a>
+                </li>
+            </ul>
+        </aside>
+
+        <!-- Contenido Principal -->
+        <main class="config-main-content">
+            <!-- Tab: Cuenta -->
+            <div id="config-cuenta" class="config-content-section active">
+                <div class="config-section-header">
+                    <h1 class="config-section-title">Cuenta</h1>
+                    <p class="config-section-subtitle">Aquí podés visualizar la información relacionada a tu cuenta.</p>
+                </div>
+
+                <!-- Información Registrada -->
+                <div class="config-card">
+                    <h3 class="config-card-title">Información registrada</h3>
+                    <div class="registered-info-grid">
+                        <div class="info-field">
+                            <span class="info-field-label">Correo electrónico</span>
+                            <div class="info-field-with-action">
+                                <div class="info-field-value" id="config-email-display">brian7u7ramdon@gmail.com</div>
+                                <button class="btn-edit-field" onclick="configModule.editEmail()" title="Editar email">
+                                    <span>✏️</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="info-field">
+                            <span class="info-field-label">Nombre</span>
+                            <div class="info-field-with-action">
+                                <div class="info-field-value" id="config-name-display">Brian Gamarra</div>
+                                <button class="btn-edit-field" onclick="configModule.editName()" title="Editar nombre">
+                                    <span>✏️</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="info-field">
+                            <span class="info-field-label">ID de usuario</span>
+                            <div class="info-field-value" id="config-user-id-display">2626868</div>
+                            <small class="info-field-note">El ID de usuario no se puede modificar</small>
+                        </div>
+                        <div class="info-field">
+                            <span class="info-field-label">Número telefónico</span>
+                            <div class="info-field-with-action">
+                                <div class="info-field-value" id="config-phone-display">+54 11 6296 9556</div>
+                                <button class="btn-edit-field" onclick="configModule.editPhone()" title="Editar teléfono">
+                                    <span>✏️</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comisiones -->
+                <div class="config-card">
+                    <h3 class="config-card-title">
+                        Alpha Fees (Mercado vs. USD)?
+                        <span style="font-size: 0.8em; color: #999;">ℹ️</span>
+                    </h3>
+                    <p class="config-card-description">Plataforma Alpha y Web Trade</p>
+                    <div class="commissions-info">
+                        <div class="commission-row">
+                            <span class="commission-label">Comisión del Maker</span>
+                            <span class="commission-value">0,250%</span>
+                        </div>
+                        <div class="commission-row">
+                            <span class="commission-label">Comisión del Taker</span>
+                            <span class="commission-value">0,300%</span>
+                        </div>
+                        <a href="#" class="commission-link">
+                            Ver la lista completa de comisiones →
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Conversiones de la App -->
+                <div class="config-card">
+                    <h3 class="config-card-title">Conversiones de la App</h3>
+                    <p class="config-card-description">Las conversiones se completan con una o más órdenes de Bitso</p>
+                </div>
+            </div>
+
+            <!-- Tab: Seguridad -->
+            <div id="config-seguridad" class="config-content-section">
+                <div class="config-section-header">
+                    <h1 class="config-section-title">Seguridad de la cuenta</h1>
+                    <p class="config-section-subtitle">Configurá la seguridad de tu cuenta.</p>
+                </div>
+
+                <!-- Nivel de Seguridad -->
+                <div class="config-card">
+                    <div class="security-level-container">
+                        <div class="security-gauge-wrapper">
+                            <svg id="security-gauge" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="none" stroke="#e0e0e0" stroke-width="12"/>
+                                <circle class="gauge-fill" cx="50" cy="50" r="45" fill="none" stroke="#ffc107" stroke-width="12" stroke-dasharray="283" stroke-dashoffset="283"/>
+                            </svg>
+                            <div class="gauge-needle"></div>
+                        </div>
+                        <div class="security-level-info">
+                            <div class="security-level-label">Nivel de seguridad de la cuenta:</div>
+                            <div class="security-level-text" id="security-level-text">Moderada</div>
+                            <p class="security-level-description">Incrementá la seguridad de tu cuenta activando funciones de seguridad.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Token de Dos Factores -->
+                <div class="config-card">
+                    <div class="security-setting">
+                        <h3 class="config-card-title">Token de dos factores (2FA)</h3>
+                        <p class="config-card-description">
+                            Incrementá la seguridad de tu cuenta activando la autenticación de dos factores (2FA). 
+                            El token de dos factores (2FA) genera un código nuevo de 6 dígitos cada 30 segundos para proteger tu cuenta.
+                        </p>
+                        <div class="security-status inactive" id="two-factor-status">
+                            <span class="security-status-icon">🔐</span>
+                            TOKEN 2FA DESACTIVADO
+                        </div>
+                        <div class="info-field-actions">
+                            <button class="btn-security btn-primary" id="two-factor-toggle" onclick="securityModule.toggleTwoFactor()">
+                                Activar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Email -->
+                <div class="config-card">
+                    <div class="security-setting">
+                        <h3 class="config-card-title">E-mail</h3>
+                        <p class="config-card-description">Mantenelo actualizado para recibir notificaciones importantes.</p>
+                        <div class="info-field">
+                            <input type="email" class="info-field-input" id="config-email-display-security" value="BRIAN7U7RAMDON@GMAIL.COM" readonly>
+                        </div>
+                        <div class="info-field-actions">
+                            <button class="btn-security btn-primary" onclick="securityModule.changeEmail()">
+                                Cambiar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contraseña -->
+                <div class="config-card">
+                    <div class="security-setting">
+                        <h3 class="config-card-title">Contraseña</h3>
+                        <p class="config-card-description">
+                            Tiene que tener al menos 8 caracteres, que incluyan uno especial y una mayúscula.
+                        </p>
+                        <div class="info-field">
+                            <input type="password" class="info-field-input" id="config-password-display" value="••••••••" readonly>
+                        </div>
+                        <div class="info-field-actions">
+                            <button class="btn-security btn-primary" onclick="securityModule.changePassword()">
+                                Cambiar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PIN de Transacción -->
+                <div class="config-card">
+                    <div class="security-setting">
+                        <h3 class="config-card-title">PIN de transacción</h3>
+                        <p class="config-card-description">
+                            Configurá un PIN para proteger tus transacciones. Este PIN será requerido para realizar operaciones importantes.
+                        </p>
+                        <div class="security-status inactive" id="transaction-pin-status">
+                            <span class="security-status-icon">🔢</span>
+                            PIN NO CONFIGURADO
+                        </div>
+                        <div class="info-field-actions">
+                            <button class="btn-security btn-primary" id="transaction-pin-toggle" onclick="securityModule.configureTransactionPin()">
+                                Configurar PIN
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab: Notificaciones -->
+            <div id="config-notificaciones" class="config-content-section">
+                <div class="config-section-header">
+                    <h1 class="config-section-title">Notificaciones</h1>
+                    <p class="config-section-subtitle">Configurá cómo y cuándo recibir notificaciones.</p>
+                </div>
+
+                <div class="config-card">
+                    <p class="config-card-description">Las opciones de notificaciones estarán disponibles próximamente.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="security.js"></script>
+    <script>
+        // Inicializar configuración cuando la página carga
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.configModule && typeof window.configModule.init === 'function') {
+                window.configModule.init();
+            }
+        });
+    </script>
+</body>
+</html>
+

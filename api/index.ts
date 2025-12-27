@@ -75,7 +75,7 @@ app.use('/api/transactions', createTransactionRoutes(transactionController) as a
 app.use('/api/reports', createReportRoutes(reportController) as any);
 
 // Health check
-app.get('/api/health', (req: Request, res: Response) => {
+app.get('/health', (req: Request, res: Response) => {
   res.json({
     status: 'ok',
     message: 'Sistema de pagos funcionando',
@@ -101,19 +101,72 @@ async function initializeDatabase() {
 
 // Handler para Vercel Serverless Functions
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Inicializar DB en la primera llamada
-  await initializeDatabase();
-  
-  // Pasar la request a Express
-  // Vercel ya enruta /api/* a esta función, así que Express recibe la ruta completa
-  return new Promise<void>((resolve, reject) => {
-    app(req as any, res as any, (err?: any) => {
-      if (err) {
-        reject(err);
-      } else {
-        resolve();
-      }
+  try {
+    // Inicializar DB en la primera llamada
+    await initializeDatabase();
+    
+    // Ajustar la URL: Vercel rewrite /api/(.*) pasa solo la parte después de /api/
+    // Ejemplo: /api/transactions -> req.url será /transactions
+    const originalUrl = req.url || '/';
+    
+    // Si la URL todavía tiene /api, removerlo (por si acaso)
+    const urlToUse = originalUrl.startsWith('/api/') 
+      ? originalUrl.replace('/api', '') 
+      : originalUrl.startsWith('/api') 
+        ? originalUrl.replace('/api', '') 
+        : originalUrl;
+    
+    // Log para debugging (solo en desarrollo)
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[Vercel Handler] Original URL: ${originalUrl}, Adjusted URL: ${urlToUse}`);
+    }
+    
+    // Crear una request modificada para Express
+    const expressReq = {
+      ...req,
+      url: urlToUse,
+      originalUrl: urlToUse,
+      path: urlToUse.split('?')[0], // path sin query string
+      baseUrl: '',
+      route: undefined
+    } as any;
+    
+    // Pasar la request a Express
+    return new Promise<void>((resolve, reject) => {
+      app(expressReq, res as any, (err?: any) => {
+        if (err) {
+          console.error('[Vercel Handler] Express error:', err);
+          // Si Express no manejó la request, responder con 404
+          if (!res.headersSent) {
+            res.status(404).json({ 
+              error: 'Route not found',
+              path: urlToUse,
+              originalPath: originalUrl
+            });
+          }
+          reject(err);
+        } else {
+          // Si Express no respondió, responder con 404
+          if (!res.headersSent) {
+            res.status(404).json({ 
+              error: 'Route not found',
+              path: urlToUse,
+              originalPath: originalUrl
+            });
+          }
+          resolve();
+        }
+      });
     });
-  });
+  } catch (error) {
+    console.error('[Vercel Handler] Unhandled error:', error);
+    if (!res.headersSent) {
+      res.status(500).json({ 
+        error: 'Internal server error',
+        message: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+    throw error;
+  }
 }
 
