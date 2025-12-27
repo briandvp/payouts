@@ -70,9 +70,10 @@ const reportController = new ReportController(
   getMonthlyStatsUseCase
 );
 
-// Rutas - con prefijo /api
-app.use('/api/transactions', createTransactionRoutes(transactionController) as any);
-app.use('/api/reports', createReportRoutes(reportController) as any);
+// Rutas - sin prefijo /api porque Vercel rewrite ya lo maneja
+// El rewrite /api/(.*) -> /api/index.ts pasa solo la parte después de /api/
+app.use('/transactions', createTransactionRoutes(transactionController) as any);
+app.use('/reports', createReportRoutes(reportController) as any);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {
@@ -105,21 +106,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Inicializar DB en la primera llamada
     await initializeDatabase();
     
-    // Ajustar la URL: Vercel rewrite /api/(.*) pasa solo la parte después de /api/
-    // Ejemplo: /api/transactions -> req.url será /transactions
+    // Vercel rewrite /api/(.*) -> /api/index.ts
+    // La URL que llega puede ser /api/transactions o /transactions dependiendo de cómo Vercel lo maneje
+    // Usamos req.url que contiene la ruta completa de la request original
     const originalUrl = req.url || '/';
     
-    // Si la URL todavía tiene /api, removerlo (por si acaso)
-    const urlToUse = originalUrl.startsWith('/api/') 
-      ? originalUrl.replace('/api', '') 
-      : originalUrl.startsWith('/api') 
-        ? originalUrl.replace('/api', '') 
-        : originalUrl;
-    
-    // Log para debugging (solo en desarrollo)
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`[Vercel Handler] Original URL: ${originalUrl}, Adjusted URL: ${urlToUse}`);
+    // Extraer la parte después de /api/ si existe
+    // Si la URL es /api/transactions, necesitamos /transactions
+    // Si la URL es /transactions, la dejamos así
+    let urlToUse = originalUrl;
+    if (originalUrl.startsWith('/api/')) {
+      urlToUse = originalUrl.substring(5); // Remover '/api/'
+    } else if (originalUrl.startsWith('/api')) {
+      urlToUse = originalUrl.substring(4); // Remover '/api'
     }
+    
+    // Asegurarse de que empiece con /
+    if (!urlToUse.startsWith('/')) {
+      urlToUse = '/' + urlToUse;
+    }
+    
+    // Log para debugging
+    console.log(`[Vercel Handler] Method: ${req.method}, Original URL: ${originalUrl}, Adjusted URL: ${urlToUse}`);
     
     // Crear una request modificada para Express
     const expressReq = {
@@ -140,6 +148,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           if (!res.headersSent) {
             res.status(404).json({ 
               error: 'Route not found',
+              method: req.method,
               path: urlToUse,
               originalPath: originalUrl
             });
@@ -148,8 +157,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         } else {
           // Si Express no respondió, responder con 404
           if (!res.headersSent) {
+            console.warn(`[Vercel Handler] No response sent for ${req.method} ${urlToUse}`);
             res.status(404).json({ 
               error: 'Route not found',
+              method: req.method,
               path: urlToUse,
               originalPath: originalUrl
             });
