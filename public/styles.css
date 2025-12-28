@@ -519,7 +519,7 @@ body {
     right: -50%;
     width: 200%;
     height: 200%;
-    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
     pointer-events: none;
 }
 
@@ -546,7 +546,7 @@ body {
 .metric-icon {
     font-size: 3.5em;
     opacity: 0.9;
-    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
 }
 
 .metric-content {
@@ -566,7 +566,7 @@ body {
     font-size: 2.2em;
     font-weight: 700;
     margin-bottom: 8px;
-    text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .metric-change {
@@ -739,7 +739,7 @@ body {
     .stats-charts-grid {
         grid-template-columns: 1fr;
     }
-    
+
     .analysis-grid {
         grid-template-columns: 1fr;
     }
@@ -751,31 +751,31 @@ body {
         padding: 0 15px;
         height: 56px;
     }
-    
+
     .navbar-left {
         gap: 15px;
     }
-    
+
     .navbar-links {
         display: none;
     }
-    
+
     .logo-text {
         font-size: 1.2em;
     }
-    
+
     .navbar-icon-text {
         display: none;
     }
-    
+
     .user-name {
         display: none;
     }
-    
+
     .language-code {
         display: none;
     }
-    
+
     .user-dropdown {
         right: -10px;
         min-width: 220px;
@@ -1378,7 +1378,73 @@ body {
     font-size: 1.1em;
 }
 
-/* Action buttons in table */
+/* Action buttons container - horizontal design */
+.actions-container {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 6px;
+    width: fit-content;
+    border: 1px solid #e9ecef;
+}
+
+.btn-action-icon {
+    background: white;
+    color: #6c757d;
+    border: 1px solid #dee2e6;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-action-icon:hover {
+    background: #e9ecef;
+    color: #1e3a5f;
+}
+
+.btn-action-icon.btn-details {
+    color: #1e3a5f;
+}
+
+.btn-action-icon.btn-details:hover {
+    background: #1e3a5f;
+    color: white;
+    border-color: #1e3a5f;
+}
+
+.btn-action-icon.btn-edit {
+    color: #6c757d;
+}
+
+.btn-action-icon.btn-edit:hover {
+    background: #6c757d;
+    color: white;
+    border-color: #6c757d;
+}
+
+.btn-action-icon.btn-delete {
+    color: #dc3545;
+}
+
+.btn-action-icon.btn-delete:hover {
+    background: #dc3545;
+    color: white;
+    border-color: #dc3545;
+}
+
+.btn-action-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* Legacy action buttons (for compatibility) */
 .btn-action {
     background: #dc3545;
     color: white;
@@ -1655,4 +1721,34 @@ body {
         padding: 10px 38px 10px 10px;
         font-size: 0.95em;
     }
+}
+
+/* Liquidacion Status Badges */
+.liquidacion-status {
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 0.85em;
+    font-weight: 600;
+    display: inline-block;
+    text-transform: capitalize;
+}
+
+.status-pendiente {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.status-aprobada {
+    background: #d4edda;
+    color: #155724;
+}
+
+.status-rechazada {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.status-pagada {
+    background: #d1ecf1;
+    color: #0c5460;
 }

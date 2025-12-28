@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,6 +13,7 @@
     <!-- SheetJS for Excel export -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
+
 <body>
     <!-- Top Navbar -->
     <nav class="top-navbar">
@@ -79,67 +81,68 @@
         <!-- Section: Inicio -->
         <section id="section-inicio" class="app-section active">
             <!-- Summary Cards -->
-        <div class="summary-cards" style="grid-template-columns: repeat(4, 1fr);">
-            <div class="card">
-                <div class="card-label">Total de Registros</div>
-                <div class="card-value" id="total-registros">0</div>
-            </div>
-            <div class="card">
-                <div class="card-label">Registros del Mes</div>
-                <div class="card-value" id="registros-mes">0</div>
-            </div>
-            <div class="card">
-                <div class="card-label">Total Mes</div>
-                <div class="card-value total-amount" id="total-mes">$0.00</div>
-            </div>
-            <div class="card">
-                <div class="card-label">Rentabilidad</div>
-                <div class="card-value total-profit" id="total-rentabilidad">$0.00</div>
-            </div>
-        </div>
-
-        <!-- Monthly Records Section -->
-        <div class="records-section">
-            <div class="section-header">
-                <div class="section-title">
-                    <h2>Registros Mensuales</h2>
-                    <p class="section-subtitle">Filtra y exporta los registros por mes</p>
+            <div class="summary-cards" style="grid-template-columns: repeat(4, 1fr);">
+                <div class="card">
+                    <div class="card-label">Total de Registros</div>
+                    <div class="card-value" id="total-registros">0</div>
                 </div>
-                <div class="section-controls">
-                    <select id="filter-month" class="filter-select">
-                        <option value="1">Enero</option>
-                        <option value="2">Febrero</option>
-                        <option value="3">Marzo</option>
-                        <option value="4">Abril</option>
-                        <option value="5">Mayo</option>
-                        <option value="6">Junio</option>
-                        <option value="7">Julio</option>
-                        <option value="8">Agosto</option>
-                        <option value="9">Septiembre</option>
-                        <option value="10">Octubre</option>
-                        <option value="11">Noviembre</option>
-                        <option value="12">Diciembre</option>
-                    </select>
-                    <select id="filter-year" class="filter-select">
-                        <option value="2024">2024</option>
-                        <option value="2025">2025</option>
-                        <option value="2026">2026</option>
-                    </select>
-                    <button class="btn-export" id="export-csv-btn">
-                        <span class="icon">📊</span>
-                        Exportar CSV
-                    </button>
-                    <button class="btn-export" id="export-pdf-btn">
-                        <span class="icon">📄</span>
-                        Exportar PDF
-                    </button>
+                <div class="card">
+                    <div class="card-label">Registros del Mes</div>
+                    <div class="card-value" id="registros-mes">0</div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Total Mes</div>
+                    <div class="card-value total-amount" id="total-mes">$0.00</div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Rentabilidad</div>
+                    <div class="card-value total-profit" id="total-rentabilidad">$0.00</div>
                 </div>
             </div>
 
-            <!-- Search Bar -->
-            <div class="search-container">
-                <input type="text" id="search-inicio" class="search-input" placeholder="🔍 Buscar por descripción, categoría...">
-            </div>
+            <!-- Monthly Records Section -->
+            <div class="records-section">
+                <div class="section-header">
+                    <div class="section-title">
+                        <h2>Registros Mensuales</h2>
+                        <p class="section-subtitle">Filtra y exporta los registros por mes</p>
+                    </div>
+                    <div class="section-controls">
+                        <select id="filter-month" class="filter-select">
+                            <option value="1">Enero</option>
+                            <option value="2">Febrero</option>
+                            <option value="3">Marzo</option>
+                            <option value="4">Abril</option>
+                            <option value="5">Mayo</option>
+                            <option value="6">Junio</option>
+                            <option value="7">Julio</option>
+                            <option value="8">Agosto</option>
+                            <option value="9">Septiembre</option>
+                            <option value="10">Octubre</option>
+                            <option value="11">Noviembre</option>
+                            <option value="12">Diciembre</option>
+                        </select>
+                        <select id="filter-year" class="filter-select">
+                            <option value="2024">2024</option>
+                            <option value="2025">2025</option>
+                            <option value="2026">2026</option>
+                        </select>
+                        <button class="btn-export" id="export-csv-btn">
+                            <span class="icon">📊</span>
+                            Exportar CSV
+                        </button>
+                        <button class="btn-export" id="export-pdf-btn">
+                            <span class="icon">📄</span>
+                            Exportar PDF
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="search-container">
+                    <input type="text" id="search-inicio" class="search-input"
+                        placeholder="🔍 Buscar por descripción, categoría...">
+                </div>
 
                 <!-- Table -->
                 <div class="table-container">
@@ -173,61 +176,45 @@
                 <div class="section-header">
                     <div class="section-title">
                         <h2>Liquidaciones</h2>
-                        <p class="section-subtitle">Gestión de liquidaciones y pagos</p>
+                        <p class="section-subtitle">Gestión de liquidaciones y finiquitos</p>
                     </div>
                     <div class="section-controls">
-                        <select id="liquidaciones-month" class="filter-select">
-                            <option value="1">Enero</option>
-                            <option value="2">Febrero</option>
-                            <option value="3">Marzo</option>
-                            <option value="4">Abril</option>
-                            <option value="5">Mayo</option>
-                            <option value="6">Junio</option>
-                            <option value="7">Julio</option>
-                            <option value="8">Agosto</option>
-                            <option value="9">Septiembre</option>
-                            <option value="10">Octubre</option>
-                            <option value="11">Noviembre</option>
-                            <option value="12">Diciembre</option>
+                        <select id="liquidaciones-status-filter" class="filter-select">
+                            <option value="">Todos los estados</option>
+                            <option value="pendiente">Pendiente</option>
+                            <option value="aprobada">Aprobada</option>
+                            <option value="rechazada">Rechazada</option>
+                            <option value="pagada">Pagada</option>
                         </select>
-                        <select id="liquidaciones-year" class="filter-select">
-                            <option value="2024">2024</option>
-                            <option value="2025">2025</option>
-                            <option value="2026">2026</option>
-                        </select>
-                        <button class="btn-export" id="liquidaciones-export-csv">
-                            <span class="icon">📊</span>
-                            Exportar CSV
-                        </button>
-                        <button class="btn-export" id="liquidaciones-export-pdf">
-                            <span class="icon">📄</span>
-                            Exportar PDF
+                        <button class="btn-new" id="new-liquidacion-btn">
+                            + Nueva Liquidación
                         </button>
                     </div>
                 </div>
 
                 <!-- Search Bar -->
                 <div class="search-container">
-                    <input type="text" id="search-liquidaciones" class="search-input" placeholder="🔍 Buscar por descripción, categoría...">
+                    <input type="text" id="search-liquidaciones" class="search-input"
+                        placeholder="🔍 Buscar por empleado, DNI...">
                 </div>
 
                 <div class="table-container">
                     <table class="records-table">
                         <thead>
                             <tr>
-                                <th>Fecha</th>
-                                <th>Descripción</th>
-                                <th>Categoría</th>
-                                <th>Monto</th>
-                                <th>Descuento</th>
-                                <th>Final</th>
+                                <th>Empleado</th>
+                                <th>DNI</th>
+                                <th>Fecha Retiro</th>
+                                <th>Motivo</th>
+                                <th>Total Neto</th>
                                 <th>Estado</th>
+                                <th>Acciones</th>
                             </tr>
                         </thead>
                         <tbody id="liquidaciones-table-body">
                             <tr>
                                 <td colspan="7" class="empty-state">
-                                    <p>Cargando liquidaciones...</p>
+                                    <p>No hay liquidaciones registradas</p>
                                 </td>
                             </tr>
                         </tbody>
@@ -253,7 +240,8 @@
 
                 <!-- Search Bar -->
                 <div class="search-container">
-                    <input type="text" id="search-swap" class="search-input" placeholder="🔍 Buscar por moneda, cantidad...">
+                    <input type="text" id="search-swap" class="search-input"
+                        placeholder="🔍 Buscar por moneda, cantidad...">
                 </div>
 
                 <div class="table-container">
@@ -324,7 +312,8 @@
 
                 <!-- Search Bar -->
                 <div class="search-container">
-                    <input type="text" id="search-historial" class="search-input" placeholder="🔍 Buscar por descripción, acción, categoría...">
+                    <input type="text" id="search-historial" class="search-input"
+                        placeholder="🔍 Buscar por descripción, acción, categoría...">
                 </div>
 
                 <div class="table-container">
@@ -366,13 +355,15 @@
                 <div class="form-group">
                     <label for="amount">Monto:</label>
                     <input type="number" id="amount" step="0.01" required>
-                    <small id="amount-help" style="color: #666; font-size: 0.85em; display: none;">Para Construcción, este campo se calcula automáticamente</small>
+                    <small id="amount-help" style="color: #666; font-size: 0.85em; display: none;">Para Construcción,
+                        este campo se calcula automáticamente</small>
                 </div>
                 <div class="form-group">
                     <label for="description">Descripción:</label>
                     <div style="display: flex; gap: 0.5rem; align-items: flex-start;">
                         <input type="text" id="description" required style="flex: 1;">
-                        <button type="button" class="btn-action" onclick="openPasteSummaryModal()" style="background: #667eea; color: white; white-space: nowrap;">
+                        <button type="button" class="btn-action" onclick="openPasteSummaryModal()"
+                            style="background: #667eea; color: white; white-space: nowrap;">
                             📋 Pegar Resumen
                         </button>
                     </div>
@@ -390,7 +381,8 @@
                         <option value="Materiales">Materiales</option>
                         <option value="Salud">Salud</option>
                         <option value="Construcción">Construcción</option>
-                        <option value="__CREATE_CATEGORY__" style="color: #667eea; font-weight: 500;">➕ Crear categoría</option>
+                        <option value="__CREATE_CATEGORY__" style="color: #667eea; font-weight: 500;">➕ Crear categoría
+                        </option>
                     </select>
                 </div>
                 <div class="form-group">
@@ -401,8 +393,10 @@
                 <div id="construction-fields" class="construction-fields" style="display: none;">
                     <div class="form-group">
                         <label for="quantity">Cantidad:</label>
-                        <input type="number" id="quantity" step="0.01" min="0" placeholder="Ej: 5 (sacos, bolsas, etc.)">
-                        <small style="color: #666; font-size: 0.85em;">Cantidad de unidades (sacos, bolsas, metros, etc.)</small>
+                        <input type="number" id="quantity" step="0.01" min="0"
+                            placeholder="Ej: 5 (sacos, bolsas, etc.)">
+                        <small style="color: #666; font-size: 0.85em;">Cantidad de unidades (sacos, bolsas, metros,
+                            etc.)</small>
                     </div>
                     <div class="form-group">
                         <label for="unitPrice">Precio Unitario:</label>
@@ -411,7 +405,8 @@
                     </div>
                     <div class="form-group">
                         <label>Total Calculado:</label>
-                        <div id="construction-total" style="padding: 12px; background: #e3f2fd; border-radius: 8px; font-weight: 600; color: #1e3a5f; font-size: 1.1em;">
+                        <div id="construction-total"
+                            style="padding: 12px; background: #e3f2fd; border-radius: 8px; font-weight: 600; color: #1e3a5f; font-size: 1.1em;">
                             $0.00
                         </div>
                     </div>
@@ -439,7 +434,8 @@
                 <div class="swap-currency-section">
                     <label class="swap-currency-label">De</label>
                     <div class="swap-input-container">
-                        <input type="number" id="swap-amount" class="swap-amount-input" step="0.01" min="0" placeholder="0.00" required>
+                        <input type="number" id="swap-amount" class="swap-amount-input" step="0.01" min="0"
+                            placeholder="0.00" required>
                         <div class="swap-currency-selector">
                             <button type="button" class="btn-max" id="btn-max-amount">MAX</button>
                             <select id="swap-from" class="swap-currency-select" required>
@@ -459,7 +455,8 @@
                 <div class="swap-arrow-container">
                     <button type="button" class="swap-arrow-btn" id="swap-reverse-btn" onclick="reverseSwap()">
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M7 10L12 15L17 10M7 14L12 9L17 14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M7 10L12 15L17 10M7 14L12 9L17 14" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
                     </button>
                 </div>
@@ -468,7 +465,8 @@
                 <div class="swap-currency-section">
                     <label class="swap-currency-label">A</label>
                     <div class="swap-input-container">
-                        <input type="number" id="swap-result" class="swap-amount-input" step="0.01" min="0" placeholder="0.00">
+                        <input type="number" id="swap-result" class="swap-amount-input" step="0.01" min="0"
+                            placeholder="0.00">
                         <div class="swap-currency-selector">
                             <select id="swap-to" class="swap-currency-select" required>
                                 <option value="USD">USD</option>
@@ -522,7 +520,7 @@
                 <button class="config-tab" data-tab="display">Visualización</button>
                 <button class="config-tab" data-tab="data">Datos</button>
             </div>
-            
+
             <!-- Tab: General -->
             <div id="config-general" class="config-tab-content active">
                 <div class="config-section">
@@ -637,23 +635,17 @@
         <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 500px;">
             <span class="close" id="close-create-category-modal">&times;</span>
             <h3>Crear Nueva Categoría</h3>
-            
+
             <form id="create-category-form" style="margin-top: 1.5rem;">
                 <div class="form-group">
                     <label for="new-category-name">Nombre de la categoría:</label>
-                    <input 
-                        type="text" 
-                        id="new-category-name" 
-                        class="form-input" 
-                        placeholder="Ej: Entretenimiento, Ropa, etc."
-                        required
-                        autofocus
-                    >
+                    <input type="text" id="new-category-name" class="form-input"
+                        placeholder="Ej: Entretenimiento, Ropa, etc." required autofocus>
                     <small style="color: #666; font-size: 0.85em; display: block; margin-top: 0.25rem;">
                         Ingresa el nombre de la nueva categoría
                     </small>
                 </div>
-                
+
                 <div class="form-actions" style="margin-top: 1.5rem;">
                     <button type="button" class="btn-cancel" id="cancel-create-category-btn">Cancelar</button>
                     <button type="submit" class="btn-submit">Crear Categoría</button>
@@ -667,17 +659,12 @@
         <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 600px;">
             <span class="close" id="close-categories-modal">&times;</span>
             <h3>Gestión de Categorías</h3>
-            
+
             <!-- Buscar categoría -->
             <div style="margin-bottom: 1.5rem; margin-top: 1.5rem;">
                 <label style="display: block; margin-bottom: 0.5rem; font-weight: 500;">🔍 Buscar Categoría:</label>
-                <input 
-                    type="text" 
-                    id="search-category-input" 
-                    class="form-input" 
-                    placeholder="Buscar por nombre de categoría..."
-                    style="width: 100%;"
-                >
+                <input type="text" id="search-category-input" class="form-input"
+                    placeholder="Buscar por nombre de categoría..." style="width: 100%;">
             </div>
 
             <!-- Lista de categorías -->
@@ -701,16 +688,21 @@
     </div>
 
     <!-- Modal de confirmación de categoría creada -->
-    <div id="category-success-modal" class="modal" onclick="event.stopPropagation()" style="display: none; z-index: 10001;">
-        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 450px; text-align: center; position: relative;">
-            <span class="close" onclick="closeCategorySuccessModal()" style="position: absolute; top: 10px; right: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer; line-height: 1;">&times;</span>
+    <div id="category-success-modal" class="modal" onclick="event.stopPropagation()"
+        style="display: none; z-index: 10001;">
+        <div class="modal-content" onclick="event.stopPropagation()"
+            style="max-width: 450px; text-align: center; position: relative;">
+            <span class="close" onclick="closeCategorySuccessModal()"
+                style="position: absolute; top: 10px; right: 15px; font-size: 28px; font-weight: bold; color: #aaa; cursor: pointer; line-height: 1;">&times;</span>
             <div style="padding: 2rem;">
                 <div style="font-size: 4rem; margin-bottom: 1rem;">✅</div>
                 <h3 style="margin-bottom: 0.5rem; color: #28a745; font-size: 1.5em;">¡Categoría Creada!</h3>
                 <p style="color: #666; margin-bottom: 1.5rem; font-size: 1.1em;">
-                    La categoría <strong id="success-category-name" style="color: #667eea; font-size: 1.2em;"></strong> ha sido creada exitosamente.
+                    La categoría <strong id="success-category-name" style="color: #667eea; font-size: 1.2em;"></strong>
+                    ha sido creada exitosamente.
                 </p>
-                <button type="button" class="btn-submit" id="close-success-modal-btn" style="width: 100%; padding: 12px; font-size: 1em;">
+                <button type="button" class="btn-submit" id="close-success-modal-btn"
+                    style="width: 100%; padding: 12px; font-size: 1em;">
                     Perfecto
                 </button>
             </div>
@@ -719,13 +711,15 @@
 
     <!-- Modal de Detalles de Transacción -->
     <div id="transaction-details-modal" class="modal" onclick="event.stopPropagation()">
-        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-content" onclick="event.stopPropagation()"
+            style="max-width: 900px; max-height: 90vh; overflow-y: auto;">
             <span class="close" onclick="closeTransactionDetailsModal()">&times;</span>
             <h3 id="details-modal-title">Detalles de Transacción</h3>
             <div id="transaction-details-content" style="margin-top: 1.5rem;">
                 <!-- Contenido se carga dinámicamente -->
             </div>
-            <div class="form-actions" style="margin-top: 1.5rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
+            <div class="form-actions"
+                style="margin-top: 1.5rem; display: flex; gap: 0.5rem; justify-content: flex-end;">
                 <button type="button" class="btn-action" onclick="exportTransactionToExcel()" id="btn-export-excel">
                     📊 Exportar Excel
                 </button>
@@ -747,10 +741,11 @@
             <h3>Importar Transacciones</h3>
             <div style="margin-top: 1.5rem;">
                 <p style="margin-bottom: 1rem; color: #666;">
-                    Puedes importar múltiples transacciones desde un archivo JSON. 
+                    Puedes importar múltiples transacciones desde un archivo JSON.
                     El formato debe ser un array de objetos con los siguientes campos:
                 </p>
-                <div style="background: #f5f5f5; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-family: monospace; font-size: 0.9em;">
+                <div
+                    style="background: #f5f5f5; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-family: monospace; font-size: 0.9em;">
                     <pre>[
   {
     "amount": 107796.17,
@@ -777,16 +772,21 @@
                 </div>
                 <div class="form-group">
                     <label for="import-text">O pegar JSON aquí:</label>
-                    <textarea id="import-text" class="form-input" rows="10" placeholder='Pega aquí el JSON con las transacciones...' style="font-family: monospace; font-size: 0.9em;"></textarea>
+                    <textarea id="import-text" class="form-input" rows="10"
+                        placeholder='Pega aquí el JSON con las transacciones...'
+                        style="font-family: monospace; font-size: 0.9em;"></textarea>
                 </div>
                 <div id="import-preview" style="margin-top: 1rem; display: none;">
                     <h4>Vista previa:</h4>
-                    <div id="import-preview-content" style="background: #f5f5f5; padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;"></div>
+                    <div id="import-preview-content"
+                        style="background: #f5f5f5; padding: 1rem; border-radius: 8px; max-height: 200px; overflow-y: auto;">
+                    </div>
                 </div>
             </div>
             <div class="form-actions" style="margin-top: 1.5rem;">
                 <button type="button" class="btn-cancel" onclick="closeImportModal()">Cancelar</button>
-                <button type="button" class="btn-submit" onclick="processImport()" id="btn-import-submit">Importar</button>
+                <button type="button" class="btn-submit" onclick="processImport()"
+                    id="btn-import-submit">Importar</button>
             </div>
         </div>
     </div>
@@ -800,9 +800,11 @@
                 <p style="margin-bottom: 1rem; color: #666;">
                     Pega aquí el resumen completo de la compra. El sistema extraerá automáticamente toda la información.
                 </p>
-                <div style="background: #e3f2fd; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9em;">
+                <div
+                    style="background: #e3f2fd; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.9em;">
                     <strong>📋 Formato esperado (puedes pegar todo o solo partes):</strong>
-                    <pre style="background: white; padding: 0.5rem; border-radius: 4px; margin-top: 0.5rem; font-size: 0.85em; overflow-x: auto;">Resumen de Compra
+                    <pre
+                        style="background: white; padding: 0.5rem; border-radius: 4px; margin-top: 0.5rem; font-size: 0.85em; overflow-x: auto;">Resumen de Compra
 Fecha: 24/12/2025
 Cliente: Nombre Apellido (DNI 12345678)
 Total a Pagar: $107.796,17
@@ -813,24 +815,130 @@ Lista de Productos:
 Producto 1 (x2) – $8.199,00 c/u
 Producto 2 (x1) – $5.000,00
 ...</pre>
-                    <p style="margin: 0.5rem 0 0 0; font-size: 0.85em;">💡 <strong>Tip:</strong> Puedes pegar solo la lista de productos y el sistema calculará el total automáticamente.</p>
+                    <p style="margin: 0.5rem 0 0 0; font-size: 0.85em;">💡 <strong>Tip:</strong> Puedes pegar solo la
+                        lista de productos y el sistema calculará el total automáticamente.</p>
                 </div>
                 <div class="form-group">
                     <label for="paste-summary-text">Resumen de Compra:</label>
-                    <textarea id="paste-summary-text" class="form-input" rows="15" placeholder="Pega aquí el resumen completo de la compra..."></textarea>
+                    <textarea id="paste-summary-text" class="form-input" rows="15"
+                        placeholder="Pega aquí el resumen completo de la compra..."></textarea>
                 </div>
                 <div id="parsed-summary-preview" style="margin-top: 1rem; display: none;">
                     <h4 style="margin-bottom: 0.5rem;">Vista Previa de Datos Extraídos:</h4>
-                    <div id="parsed-summary-content" style="background: #f8f9fa; padding: 1rem; border-radius: 8px; max-height: 400px; overflow-y: auto; font-size: 0.9em;"></div>
+                    <div id="parsed-summary-content"
+                        style="background: #f8f9fa; padding: 1rem; border-radius: 8px; max-height: 400px; overflow-y: auto; font-size: 0.9em;">
+                    </div>
                 </div>
             </div>
             <div class="form-actions" style="margin-top: 1.5rem;">
                 <button type="button" class="btn-cancel" onclick="closePasteSummaryModal()">Cancelar</button>
-                <button type="button" class="btn-submit" onclick="processPastedSummary()" id="btn-process-summary" disabled>Procesar y Rellenar Formulario</button>
+                <button type="button" class="btn-submit" onclick="processPastedSummary()" id="btn-process-summary"
+                    disabled>Procesar y Rellenar Formulario</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Liquidación -->
+    <div id="liquidacion-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 700px;">
+            <span class="close" onclick="closeLiquidacionModal()">&times;</span>
+            <h3 id="liquidacion-modal-title">Nueva Liquidación</h3>
+            <form id="liquidacion-form">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="liq-employee-name">Nombre del Empleado:</label>
+                        <input type="text" id="liq-employee-name" required placeholder="Ej: Juan Pérez">
+                    </div>
+                    <div class="form-group">
+                        <label for="liq-employee-dni">DNI:</label>
+                        <input type="text" id="liq-employee-dni" required placeholder="Ej: 12345678">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="liq-salary">Salario Mensual:</label>
+                    <input type="number" id="liq-salary" step="0.01" min="0" required placeholder="Ej: 50000">
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label for="liq-start-date">Fecha de Ingreso:</label>
+                        <input type="date" id="liq-start-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="liq-end-date">Fecha de Retiro:</label>
+                        <input type="date" id="liq-end-date" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="liq-reason">Motivo:</label>
+                    <select id="liq-reason" required>
+                        <option value="">Selecciona un motivo</option>
+                        <option value="renuncia">Renuncia voluntaria</option>
+                        <option value="despido">Despido</option>
+                        <option value="terminacion_contrato">Terminación de contrato</option>
+                        <option value="mutuo_acuerdo">Mutuo acuerdo</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="liq-details">Detalles adicionales:</label>
+                    <textarea id="liq-details" class="form-input" rows="3"
+                        placeholder="Observaciones o detalles adicionales..."></textarea>
+                </div>
+
+                <!-- Cálculos automáticos -->
+                <div id="liq-calculations"
+                    style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-top: 1rem;">
+                    <h4 style="margin-bottom: 0.5rem; color: #1e3a5f;">Cálculo de Liquidación</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.9em;">
+                        <div>Días trabajados:</div>
+                        <div id="calc-dias" style="text-align: right; font-weight: 500;">0</div>
+
+                        <div>Vacaciones proporcionales:</div>
+                        <div id="calc-vacaciones" style="text-align: right; font-weight: 500;">$0.00</div>
+
+                        <div>Aguinaldo proporcional:</div>
+                        <div id="calc-aguinaldo" style="text-align: right; font-weight: 500;">$0.00</div>
+
+                        <div>Indemnización:</div>
+                        <div id="calc-indemnizacion" style="text-align: right; font-weight: 500;">$0.00</div>
+
+                        <div style="border-top: 1px solid #ddd; padding-top: 0.5rem;">Total Bruto:</div>
+                        <div id="calc-bruto"
+                            style="text-align: right; font-weight: 600; border-top: 1px solid #ddd; padding-top: 0.5rem;">
+                            $0.00</div>
+
+                        <div>Deducciones (aprox 10%):</div>
+                        <div id="calc-deducciones" style="text-align: right; font-weight: 500; color: #dc3545;">-$0.00
+                        </div>
+
+                        <div style="font-size: 1.1em; font-weight: 700; color: #1e3a5f;">Total Neto a Pagar:</div>
+                        <div id="calc-neto"
+                            style="text-align: right; font-size: 1.2em; font-weight: 700; color: #28a745;">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top: 1.5rem;">
+                    <button type="button" class="btn-cancel" onclick="closeLiquidacionModal()">Cancelar</button>
+                    <button type="submit" class="btn-submit">Guardar Liquidación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Detalles de Liquidación -->
+    <div id="liquidacion-details-modal" class="modal" onclick="event.stopPropagation()">
+        <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 600px;">
+            <span class="close" onclick="closeLiquidacionDetailsModal()">&times;</span>
+            <h3>Detalles de Liquidación</h3>
+            <div id="liquidacion-details-content" style="margin-top: 1.5rem;">
+                <!-- Contenido dinámico -->
+            </div>
+            <div class="form-actions" style="margin-top: 1.5rem;">
+                <button type="button" class="btn-cancel" onclick="closeLiquidacionDetailsModal()">Cerrar</button>
             </div>
         </div>
     </div>
 
     <script src="app.js"></script>
 </body>
+
 </html>
