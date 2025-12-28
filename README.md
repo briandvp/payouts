@@ -99,6 +99,18 @@ El cliente estará disponible en `http://localhost:8080`
 
 **Nota:** El cliente también usa TypeScript como el servidor, manteniendo consistencia en todo el proyecto.
 
+## 🚀 Deploy en Vercel
+
+Para información detallada sobre cómo hacer deploy en Vercel y solucionar errores comunes, consulta:
+
+📖 **[DEPLOY_VERCEL.md](./DEPLOY_VERCEL.md)** - Guía completa de deploy con errores comunes y soluciones
+
+### Resumen rápido:
+1. Ejecutar `npm run build` antes de commit
+2. Verificar que `public/` contiene todos los archivos necesarios
+3. Configurar variables de entorno en Vercel Dashboard
+4. Las rutas de Express NO deben tener prefijo `/api/` (Vercel ya lo maneja)
+
 ## 📡 API Endpoints
 
 ### Transacciones
