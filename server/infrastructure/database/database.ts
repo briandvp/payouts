@@ -35,21 +35,44 @@ export const initializeDatabase = async (): Promise<void> => {
       `, (err) => {
         if (err) {
           reject(err);
-        } else {
-          // Agregar columnas si no existen (para bases de datos existentes)
-          db.run(`
-            ALTER TABLE transactions 
-            ADD COLUMN discount_percentage REAL DEFAULT 0
-          `, () => {});
-          
-          db.run(`
-            ALTER TABLE transactions 
-            ADD COLUMN details TEXT
-          `, () => {
-            console.log('✅ Base de datos inicializada correctamente');
-            resolve();
-          });
+          return;
         }
+
+        // Agregar columnas si no existen (para bases de datos existentes)
+        db.run(`
+          ALTER TABLE transactions 
+          ADD COLUMN discount_percentage REAL DEFAULT 0
+        `, () => { });
+
+        db.run(`
+          ALTER TABLE transactions 
+          ADD COLUMN details TEXT
+        `, () => { });
+
+        // Crear tabla de liquidaciones
+        db.run(`
+          CREATE TABLE IF NOT EXISTS liquidaciones (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            employee_name TEXT NOT NULL,
+            employee_dni TEXT NOT NULL,
+            salary REAL NOT NULL,
+            start_date TEXT NOT NULL,
+            end_date TEXT NOT NULL,
+            reason TEXT NOT NULL,
+            status TEXT DEFAULT 'pendiente',
+            details TEXT,
+            created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+            approved_at DATETIME,
+            approved_by TEXT
+          )
+        `, (err) => {
+          if (err) {
+            console.error('Error creating liquidaciones table:', err);
+          } else {
+            console.log('✅ Base de datos inicializada correctamente (transactions + liquidaciones)');
+          }
+          resolve();
+        });
       });
     });
   });

@@ -20,6 +20,10 @@ import { ReportController } from './controllers/ReportController';
 import { createTransactionRoutes } from './routes/transactionRoutes';
 import { createReportRoutes } from './routes/reportRoutes';
 
+// Liquidaciones
+import { PostgresLiquidacionRepository } from '../database/PostgresLiquidacionRepository';
+import { createLiquidacionRoutes } from './routes/liquidacionRoutes';
+
 // Cargar variables de entorno desde server/.env
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -67,21 +71,28 @@ const reportController = new ReportController(
   getMonthlyStatsUseCase
 );
 
+// Repositorio de Liquidaciones
+const liquidacionRepository = new PostgresLiquidacionRepository();
+
 // 4. Rutas (Adaptadores HTTP)
 app.use('/api/transactions', createTransactionRoutes(transactionController));
 app.use('/api/reports', createReportRoutes(reportController));
+app.use('/api/liquidaciones', createLiquidacionRoutes(liquidacionRepository));
 
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'ok', 
+  res.json({
+    status: 'ok',
     message: 'Sistema de pagos funcionando',
     architecture: 'Hexagonal Architecture'
   });
 });
 
 // Initialize database and start server
-PostgresTransactionRepository.initialize()
+Promise.all([
+  PostgresTransactionRepository.initialize(),
+  PostgresLiquidacionRepository.initialize()
+])
   .then(() => {
     app.listen(PORT, () => {
       console.log('🚀 Servidor corriendo en http://localhost:' + PORT);
@@ -92,6 +103,7 @@ PostgresTransactionRepository.initialize()
       console.log('   Application: Casos de uso');
       console.log('   Ports: Interfaces (repositorios, generadores)');
       console.log('   Infrastructure: Adaptadores (PostgreSQL/Neon, HTTP, PDF, CSV)');
+      console.log('\n📋 Módulos: Transactions, Reports, Liquidaciones');
     });
   })
   .catch((error) => {

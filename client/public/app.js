@@ -1,11 +1,11 @@
 // API Configuration
 // Detecta automáticamente si está en localhost o en producción
 const getApiUrl = () => {
-  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    return 'http://localhost:3000/api';
-  }
-  // En producción Vercel, el API está en el mismo dominio con /api
-  return '/api';
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        return 'http://localhost:3000/api';
+    }
+    // En producción Vercel, el API está en el mismo dominio con /api
+    return '/api';
 };
 
 const API_BASE_URL = getApiUrl();
@@ -34,13 +34,13 @@ const paginationState = {
 function checkAuthentication() {
     const isAuthenticated = localStorage.getItem('isAuthenticated') === 'true';
     const authExpiry = localStorage.getItem('authExpiry');
-    
+
     if (!isAuthenticated) {
         // No está autenticado, redirigir al login
         window.location.href = '/lg';
         return false;
     }
-    
+
     if (authExpiry) {
         const now = new Date().getTime();
         if (now >= parseInt(authExpiry)) {
@@ -49,7 +49,7 @@ function checkAuthentication() {
             return false;
         }
     }
-    
+
     return true;
 }
 
@@ -60,13 +60,13 @@ function handleLogout() {
     if (currentEmail) {
         localStorage.setItem('userEmailUpdated', currentEmail);
     }
-    
+
     // Limpiar datos de autenticación
     localStorage.removeItem('isAuthenticated');
     localStorage.removeItem('authExpiry');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('authToken');
-    
+
     // Redirigir al login
     window.location.href = '/lg';
 }
@@ -74,7 +74,7 @@ function handleLogout() {
 // Cargar información del usuario (expuesta globalmente)
 window.loadUserInfo = function loadUserInfo() {
     const userEmail = localStorage.getItem('userEmail');
-    
+
     if (userEmail) {
         // Mapeo de emails a datos de usuario (debe coincidir con config.js)
         const userDataMap = {
@@ -91,36 +91,36 @@ window.loadUserInfo = function loadUserInfo() {
                 email: 'test@test.com'
             }
         };
-        
+
         // Obtener datos del usuario o usar valores por defecto
         const defaultUserInfo = userDataMap[userEmail.toLowerCase()] || {
             name: userEmail.split('@')[0].charAt(0).toUpperCase() + userEmail.split('@')[0].slice(1),
             email: userEmail
         };
-        
+
         // Verificar si hay datos editados guardados en localStorage
         const savedName = localStorage.getItem('userName');
         const savedEmail = localStorage.getItem('userEmail');
-        
+
         const userInfo = {
             name: savedName || defaultUserInfo.name,
             email: savedEmail || defaultUserInfo.email
         };
-        
+
         // Actualizar nombre en la navbar
         const navbarUserName = document.getElementById('navbar-user-name');
         if (navbarUserName) {
             navbarUserName.textContent = userInfo.name;
         }
-        
+
         // Actualizar información en el dropdown
         const dropdownUserName = document.getElementById('dropdown-user-name');
         const dropdownUserEmail = document.getElementById('dropdown-user-email');
-        
+
         if (dropdownUserName) {
             dropdownUserName.textContent = userInfo.name;
         }
-        
+
         if (dropdownUserEmail) {
             dropdownUserEmail.textContent = userInfo.email;
         }
@@ -133,12 +133,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.location.pathname === '/lg' || window.location.pathname.startsWith('/login/')) {
         return;
     }
-    
+
     // Verificar autenticación primero
     if (!checkAuthentication()) {
         return; // No continuar si no está autenticado
     }
-    
+
     loadUserInfo();
     initializeDateFilters();
     setupEventListeners();
@@ -153,22 +153,22 @@ function initializeDateFilters() {
     const today = new Date();
     const currentMonthValue = today.getMonth() + 1;
     const currentYearValue = today.getFullYear();
-    
+
     // Inicio filters
     const filterMonth = document.getElementById('filter-month');
     const filterYear = document.getElementById('filter-year');
     if (filterMonth) filterMonth.value = currentMonthValue;
     if (filterYear) filterYear.value = currentYearValue;
-    
+
     // Liquidaciones filters
     const liquidacionesMonth = document.getElementById('liquidaciones-month');
     const liquidacionesYear = document.getElementById('liquidaciones-year');
     if (liquidacionesMonth) liquidacionesMonth.value = currentMonthValue;
     if (liquidacionesYear) liquidacionesYear.value = currentYearValue;
-    
+
     // Date input
     document.getElementById('date').value = today.toISOString().split('T')[0];
-    
+
     currentMonth = currentMonthValue;
     currentYear = currentYearValue;
 }
@@ -221,11 +221,11 @@ function setupEventListeners() {
         const swapResult = document.getElementById('swap-result');
         const swapFrom = document.getElementById('swap-from');
         const swapTo = document.getElementById('swap-to');
-        
+
         const updateSwapCalculations = () => {
             const amount = parseFloat(swapAmount.value) || 0;
             let result = parseFloat(swapResult.value) || 0;
-            
+
             // Si el usuario ingresa cantidad, calcular resultado basado en una tasa estimada
             // Por ahora, usaremos una tasa simple (1:1 para mismo tipo, o una tasa fija)
             // En producción, esto vendría de una API de tasas de cambio
@@ -237,38 +237,38 @@ function setupEventListeners() {
                     swapResult.value = result.toFixed(2);
                 }
             }
-            
+
             // Calcular tasa real
             let rate = 0;
             if (amount > 0 && result > 0) {
                 rate = result / amount;
             }
-            
+
             // Actualizar displays
             const rateDisplay = document.getElementById('swap-rate-display');
             const valueDisplay = document.getElementById('swap-value-display');
             const totalDisplay = document.getElementById('swap-total-display');
             const submitBtn = document.getElementById('btn-swap-submit');
-            
+
             if (rateDisplay) {
                 rateDisplay.textContent = rate > 0 ? `1 ${swapFrom.value} = ${rate.toFixed(6)} ${swapTo.value}` : '-';
             }
-            
+
             if (valueDisplay) {
                 valueDisplay.textContent = amount > 0 ? `${amount} ${swapFrom.value}` : '-';
             }
-            
+
             if (totalDisplay) {
                 totalDisplay.textContent = result > 0 ? `${result.toFixed(2)} ${swapTo.value}` : `0.00 ${swapTo.value}`;
             }
-            
+
             // Habilitar botón si hay datos válidos
             if (submitBtn) {
                 const isValid = amount > 0 && result > 0 && swapFrom.value && swapTo.value && swapFrom.value !== swapTo.value;
                 submitBtn.disabled = !isValid;
             }
         };
-        
+
         // Función para obtener tasa estimada (puedes conectarla a una API real)
         function getEstimatedRate(from, to) {
             // Tasas de ejemplo - en producción esto vendría de una API
@@ -282,22 +282,22 @@ function setupEventListeners() {
                 'USD-EUR': 0.92,
                 'EUR-USD': 1.09
             };
-            
+
             const key = `${from}-${to}`;
             return rates[key] || 1; // Default 1:1 si no hay tasa definida
         }
-        
+
         // Hacer getEstimatedRate disponible globalmente
         window.getEstimatedRate = getEstimatedRate;
-        
+
         if (swapAmount) {
             swapAmount.addEventListener('input', updateSwapCalculations);
         }
-        
+
         if (swapResult) {
             swapResult.addEventListener('input', updateSwapCalculations);
         }
-        
+
         if (swapFrom) {
             swapFrom.addEventListener('change', () => {
                 updateSwapCalculations();
@@ -305,7 +305,7 @@ function setupEventListeners() {
                 if (swapResult) swapResult.value = '';
             });
         }
-        
+
         if (swapTo) {
             swapTo.addEventListener('change', () => {
                 updateSwapCalculations();
@@ -315,7 +315,7 @@ function setupEventListeners() {
                 }
             });
         }
-        
+
         // Botón MAX
         const btnMax = document.getElementById('btn-max-amount');
         if (btnMax && swapAmount) {
@@ -380,7 +380,7 @@ function setupEventListeners() {
     const searchLiquidaciones = document.getElementById('search-liquidaciones');
     const searchSwap = document.getElementById('search-swap');
     const searchHistorial = document.getElementById('search-historial');
-    
+
     if (searchInicio) {
         searchInicio.addEventListener('input', (e) => {
             paginationState.inicio.searchTerm = e.target.value.toLowerCase();
@@ -388,7 +388,7 @@ function setupEventListeners() {
             filterTransactions();
         });
     }
-    
+
     if (searchLiquidaciones) {
         searchLiquidaciones.addEventListener('input', (e) => {
             paginationState.liquidaciones.searchTerm = e.target.value.toLowerCase();
@@ -396,7 +396,7 @@ function setupEventListeners() {
             loadLiquidaciones();
         });
     }
-    
+
     if (searchSwap) {
         searchSwap.addEventListener('input', (e) => {
             paginationState.swap.searchTerm = e.target.value.toLowerCase();
@@ -404,7 +404,7 @@ function setupEventListeners() {
             loadSwap();
         });
     }
-    
+
     if (searchHistorial) {
         searchHistorial.addEventListener('input', (e) => {
             paginationState.historial.searchTerm = e.target.value.toLowerCase();
@@ -421,7 +421,7 @@ function setupEventListeners() {
         if (currentYearOption) {
             currentYearOption.selected = true;
         }
-        
+
         statsYear.addEventListener('change', () => {
             loadStatistics();
         });
@@ -447,7 +447,7 @@ function setupEventListeners() {
     if (categorySelect) {
         categorySelect.addEventListener('change', (e) => {
             const selectedValue = e.target.value;
-            
+
             // Si se selecciona "Crear categoría", abrir el modal
             if (selectedValue === '__CREATE_CATEGORY__') {
                 e.target.value = ''; // Resetear el select
@@ -462,7 +462,7 @@ function setupEventListeners() {
     const quantityInput = document.getElementById('quantity');
     const unitPriceInput = document.getElementById('unitPrice');
     const amountInput = document.getElementById('amount');
-    
+
     if (quantityInput && unitPriceInput && amountInput) {
         const calculateConstructionTotal = () => {
             const category = document.getElementById('category').value;
@@ -470,17 +470,17 @@ function setupEventListeners() {
                 const quantity = parseFloat(quantityInput.value) || 0;
                 const unitPrice = parseFloat(unitPriceInput.value) || 0;
                 const total = quantity * unitPrice;
-                
+
                 const totalDisplay = document.getElementById('construction-total');
                 if (totalDisplay) {
                     totalDisplay.textContent = `$${total.toFixed(2)}`;
                 }
-                
+
                 // Actualizar el campo de monto automáticamente
                 amountInput.value = total.toFixed(2);
             }
         };
-        
+
         quantityInput.addEventListener('input', calculateConstructionTotal);
         unitPriceInput.addEventListener('input', calculateConstructionTotal);
     }
@@ -495,11 +495,11 @@ function toggleConstructionFields(show) {
     const constructionFields = document.getElementById('construction-fields');
     const amountInput = document.getElementById('amount');
     const amountHelp = document.getElementById('amount-help');
-    
+
     if (constructionFields) {
         constructionFields.style.display = show ? 'block' : 'none';
     }
-    
+
     if (amountInput) {
         if (show) {
             amountInput.readOnly = true;
@@ -511,7 +511,7 @@ function toggleConstructionFields(show) {
             amountInput.style.cursor = 'text';
         }
     }
-    
+
     if (amountHelp) {
         amountHelp.style.display = show ? 'block' : 'none';
     }
@@ -528,7 +528,7 @@ function setupNavigation() {
             switchSection(section);
         });
     });
-    
+
     // Logo click - go to inicio
     const logo = document.querySelector('.logo-text');
     if (logo) {
@@ -536,9 +536,9 @@ function setupNavigation() {
             switchSection('inicio');
         });
     }
-    
+
     // Config link - ahora es un enlace directo a configuracion.html, no necesita evento
-    
+
     // Logout functionality
     const logoutLinks = document.querySelectorAll('.user-dropdown-item.logout');
     logoutLinks.forEach(link => {
@@ -547,7 +547,7 @@ function setupNavigation() {
             handleLogout();
         });
     });
-    
+
     // User menu toggle
     const userMenu = document.querySelector('.user-menu');
     if (userMenu) {
@@ -567,7 +567,7 @@ function setupNavigation() {
             }
         });
     }
-    
+
     // Close dropdown when clicking outside
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.user-menu')) {
@@ -576,7 +576,7 @@ function setupNavigation() {
             });
         }
     });
-    
+
     // Prevent dropdown from closing when clicking inside
     document.querySelectorAll('.user-dropdown').forEach(dropdown => {
         dropdown.addEventListener('click', (e) => {
@@ -611,7 +611,7 @@ function switchSection(sectionName) {
     if (activeBtn) {
         activeBtn.classList.add('active');
     }
-    
+
     // Also update navbar links
     document.querySelectorAll('.nav-link').forEach(link => {
         if (link.getAttribute('data-section') === sectionName) {
@@ -622,7 +622,7 @@ function switchSection(sectionName) {
     });
 
     // Load section-specific data
-    switch(sectionName) {
+    switch (sectionName) {
         case 'inicio':
             filterTransactions();
             break;
@@ -647,7 +647,7 @@ function paginateData(data, section) {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const endIndex = startIndex + itemsPerPage;
     const paginatedData = data.slice(startIndex, endIndex);
-    
+
     return {
         data: paginatedData,
         currentPage: currentPage,
@@ -659,72 +659,72 @@ function paginateData(data, section) {
 function renderPagination(section, totalPages, currentPage) {
     const container = document.getElementById(`pagination-${section}`);
     if (!container) return;
-    
+
     if (totalPages <= 1) {
         container.innerHTML = '';
         return;
     }
-    
+
     let html = '';
-    
+
     // Previous button
     html += `<button class="pagination-btn" onclick="changePage('${section}', ${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
         ← Anterior
     </button>`;
-    
+
     // Page numbers
     const maxVisible = 5;
     let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
     let endPage = Math.min(totalPages, startPage + maxVisible - 1);
-    
+
     if (endPage - startPage < maxVisible - 1) {
         startPage = Math.max(1, endPage - maxVisible + 1);
     }
-    
+
     if (startPage > 1) {
         html += `<button class="pagination-btn" onclick="changePage('${section}', 1)">1</button>`;
         if (startPage > 2) {
             html += `<span class="pagination-info">...</span>`;
         }
     }
-    
+
     for (let i = startPage; i <= endPage; i++) {
         html += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="changePage('${section}', ${i})">
             ${i}
         </button>`;
     }
-    
+
     if (endPage < totalPages) {
         if (endPage < totalPages - 1) {
             html += `<span class="pagination-info">...</span>`;
         }
         html += `<button class="pagination-btn" onclick="changePage('${section}', ${totalPages})">${totalPages}</button>`;
     }
-    
+
     // Next button
     html += `<button class="pagination-btn" onclick="changePage('${section}', ${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>
         Siguiente →
     </button>`;
-    
+
     // Info
     const state = paginationState[section];
     const startItem = (currentPage - 1) * state.itemsPerPage + 1;
     const endItem = Math.min(currentPage * state.itemsPerPage, state.totalItems || 0);
     html += `<span class="pagination-info">Mostrando ${startItem}-${endItem} de ${state.totalItems || 0}</span>`;
-    
+
     container.innerHTML = html;
 }
 
 function changePage(section, page) {
     const state = paginationState[section];
     const totalPages = Math.ceil((state.totalItems || 0) / state.itemsPerPage);
-    
+
     if (page < 1 || page > totalPages) return;
-    
+
     state.currentPage = page;
-    
+
     // Reload section data
-    switch(section) {
+    switch (section) {
         case 'inicio':
             filterTransactions();
             break;
@@ -753,10 +753,10 @@ async function loadTransactions() {
     try {
         const response = await fetch(`${API_BASE_URL}/transactions`);
         allTransactions = await response.json();
-        
+
         // Sincronizar transacciones existentes con el historial
         syncExistingTransactionsToHistorial();
-        
+
         filterTransactions();
         updateSummaryCards();
     } catch (error) {
@@ -769,8 +769,8 @@ async function loadTransactions() {
 function filterTransactions() {
     let filtered = allTransactions.filter(t => {
         const date = new Date(t.date);
-        return date.getMonth() + 1 === currentMonth && 
-               date.getFullYear() === currentYear;
+        return date.getMonth() + 1 === currentMonth &&
+            date.getFullYear() === currentYear;
     });
 
     // Apply search filter
@@ -783,20 +783,20 @@ function filterTransactions() {
         });
     }
 
-        // Store total items for pagination
-        paginationState.inicio.totalItems = filtered.length;
-        
-        // Apply pagination
-        const paginated = paginateData(filtered, 'inicio');
-        displayTransactions(paginated.data);
-        renderPagination('inicio', paginated.totalPages, paginated.currentPage);
-        updateMonthlySummary(filtered); // Use all filtered for summary
+    // Store total items for pagination
+    paginationState.inicio.totalItems = filtered.length;
+
+    // Apply pagination
+    const paginated = paginateData(filtered, 'inicio');
+    displayTransactions(paginated.data);
+    renderPagination('inicio', paginated.totalPages, paginated.currentPage);
+    updateMonthlySummary(filtered); // Use all filtered for summary
 }
 
 // Display transactions in table
 function displayTransactions(transactions) {
     const tbody = document.getElementById('transactions-table-body');
-    
+
     if (transactions.length === 0) {
         tbody.innerHTML = `
             <tr>
@@ -812,13 +812,13 @@ function displayTransactions(transactions) {
         const discountPercentage = transaction.discountPercentage || 0;
         const discountAmount = transaction.discountAmount || (parseFloat(transaction.amount) * discountPercentage / 100);
         const finalAmount = transaction.finalAmount || (parseFloat(transaction.amount) - discountAmount);
-        
+
         // Información adicional para construcción
         let constructionInfo = '';
         if (transaction.category === 'Construcción' && transaction.quantity && transaction.unitPrice) {
             constructionInfo = `<br><small style="color: #666;">${transaction.quantity} × $${parseFloat(transaction.unitPrice).toFixed(2)}</small>`;
         }
-        
+
         return `
         <tr>
             <td>${formatDate(transaction.date)}</td>
@@ -828,15 +828,26 @@ function displayTransactions(transactions) {
             <td>${discountPercentage > 0 ? `${discountPercentage.toFixed(2)}% ($${discountAmount.toFixed(2)})` : '-'}</td>
             <td><strong>$${finalAmount.toFixed(2)}</strong></td>
             <td>
-                <button class="btn-action" onclick="viewTransactionDetails(${transaction.id})" style="background: #667eea; color: white;">
-                    📋 Detalles
-                </button>
-                <button class="btn-action btn-edit" onclick="editTransaction(${transaction.id})">
-                    Editar
-                </button>
-                <button class="btn-action" onclick="deleteTransaction(${transaction.id})">
-                    Eliminar
-                </button>
+                <div class="actions-container">
+                    <button class="btn-action-icon btn-details" onclick="viewTransactionDetails(${transaction.id})" title="Ver detalles">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </button>
+                    <button class="btn-action-icon btn-edit" onclick="editTransaction(${transaction.id})" title="Editar">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                    <button class="btn-action-icon btn-delete" onclick="deleteTransaction(${transaction.id})" title="Eliminar">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </div>
             </td>
         </tr>
     `;
@@ -847,26 +858,26 @@ function displayTransactions(transactions) {
 function updateSummaryCards() {
     const total = allTransactions.length;
     document.getElementById('total-registros').textContent = total;
-    
+
     const today = new Date();
     const monthTransactions = allTransactions.filter(t => {
         const date = new Date(t.date);
-        return date.getMonth() + 1 === today.getMonth() + 1 && 
-               date.getFullYear() === today.getFullYear();
+        return date.getMonth() + 1 === today.getMonth() + 1 &&
+            date.getFullYear() === today.getFullYear();
     });
-    
+
     document.getElementById('registros-mes').textContent = monthTransactions.length;
-    
+
     const monthTotal = monthTransactions.reduce((sum, t) => {
         const finalAmount = t.finalAmount || (parseFloat(t.amount) - (t.discountAmount || 0));
         return sum + finalAmount;
     }, 0);
     document.getElementById('total-mes').textContent = `$${monthTotal.toFixed(2)}`;
-    
+
     const totalProfit = monthTransactions.reduce((sum, t) => {
         // Descuento a nivel de transacción
         let discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
-        
+
         // Descuentos de productos individuales (en details)
         if (t.details && t.details.products && Array.isArray(t.details.products)) {
             const productDiscounts = t.details.products.reduce((productSum, p) => {
@@ -876,12 +887,12 @@ function updateSummaryCards() {
             }, 0);
             discountAmount += productDiscounts;
         }
-        
+
         // También verificar si hay totalDiscount en details
         if (t.details && t.details.totalDiscount) {
             discountAmount += t.details.totalDiscount;
         }
-        
+
         return sum + discountAmount;
     }, 0);
     document.getElementById('total-rentabilidad').textContent = `$${totalProfit.toFixed(2)}`;
@@ -895,11 +906,11 @@ function updateMonthlySummary(transactions) {
         return sum + finalAmount;
     }, 0);
     document.getElementById('total-mes').textContent = `$${total.toFixed(2)}`;
-    
+
     const totalProfit = transactions.reduce((sum, t) => {
         // Descuento a nivel de transacción
         let discountAmount = t.discountAmount || (parseFloat(t.amount) * (t.discountPercentage || 0) / 100);
-        
+
         // Descuentos de productos individuales (en details)
         if (t.details && t.details.products && Array.isArray(t.details.products)) {
             const productDiscounts = t.details.products.reduce((productSum, p) => {
@@ -909,12 +920,12 @@ function updateMonthlySummary(transactions) {
             }, 0);
             discountAmount += productDiscounts;
         }
-        
+
         // También verificar si hay totalDiscount en details
         if (t.details && t.details.totalDiscount) {
             discountAmount += t.details.totalDiscount;
         }
-        
+
         return sum + discountAmount;
     }, 0);
     document.getElementById('total-rentabilidad').textContent = `$${totalProfit.toFixed(2)}`;
@@ -928,10 +939,10 @@ async function editTransaction(id) {
             showMessage('Error al cargar la transacción', 'error');
             return;
         }
-        
+
         const transaction = await response.json();
         editingTransactionId = id;
-        
+
         // Guardar datos anteriores para el historial
         previousTransactionData = {
             id: transaction.id,
@@ -943,17 +954,17 @@ async function editTransaction(id) {
             quantity: transaction.quantity,
             unitPrice: transaction.unitPrice
         };
-        
+
         // Llenar el formulario con los datos de la transacción
         document.getElementById('amount').value = transaction.amount;
         document.getElementById('description').value = transaction.description;
         document.getElementById('category').value = transaction.category;
         document.getElementById('date').value = transaction.date.split('T')[0];
         document.getElementById('discountPercentage').value = transaction.discountPercentage || 0;
-        
+
         // Mostrar/ocultar campos de construcción
         toggleConstructionFields(transaction.category === 'Construcción');
-        
+
         // Llenar campos de construcción si aplica
         if (transaction.category === 'Construcción') {
             document.getElementById('quantity').value = transaction.quantity || '';
@@ -964,10 +975,10 @@ async function editTransaction(id) {
             const total = quantity * unitPrice;
             document.getElementById('construction-total').textContent = `$${total.toFixed(2)}`;
         }
-        
+
         // Cambiar el título del modal
         document.getElementById('modal-title').textContent = 'Editar Registro';
-        
+
         // Abrir el modal
         openModal();
     } catch (error) {
@@ -984,7 +995,7 @@ async function createTransaction() {
         date: document.getElementById('date').value,
         discountPercentage: parseFloat(document.getElementById('discountPercentage').value) || 0
     };
-    
+
     // Add parsed details if available (from paste summary)
     if (window.parsedSummaryDetails) {
         formData.details = window.parsedSummaryDetails;
@@ -1016,11 +1027,11 @@ async function createTransaction() {
 
         if (response.ok) {
             const transaction = await response.json();
-            const message = editingTransactionId 
-                ? 'Transacción actualizada correctamente' 
+            const message = editingTransactionId
+                ? 'Transacción actualizada correctamente'
                 : 'Transacción creada correctamente';
             showMessage(message, 'success');
-            
+
             // Registrar acción en el historial
             if (editingTransactionId) {
                 // Registrar edición
@@ -1030,7 +1041,7 @@ async function createTransaction() {
                 // Registrar creación
                 registerAction('crear', null, transaction);
             }
-            
+
             // Cerrar el modal después de 1.5 segundos
             setTimeout(() => {
                 closeModal();
@@ -1048,8 +1059,8 @@ async function createTransaction() {
             }, 1500);
         } else {
             const error = await response.json();
-            const errorMessage = editingTransactionId 
-                ? 'Error al actualizar la transacción' 
+            const errorMessage = editingTransactionId
+                ? 'Error al actualizar la transacción'
                 : 'Error al crear la transacción';
             showMessage(error.error || errorMessage, 'error');
         }
@@ -1081,7 +1092,7 @@ async function deleteTransaction(id) {
             if (transactionData) {
                 registerAction('eliminar', transactionData, null);
             }
-            
+
             showMessage('Transacción eliminada correctamente', 'success');
             loadTransactions();
             // Reload current section if needed
@@ -1109,7 +1120,7 @@ async function exportReport(format, year = null, month = null) {
         const reportYear = year || currentYear;
         const reportMonth = month || currentMonth;
         const url = `${API_BASE_URL}/reports/generate/${reportYear}/${reportMonth}/${format}`;
-        
+
         const link = document.createElement('a');
         link.href = url;
         link.download = `reporte-${reportMonth}-${reportYear}.${format}`;
@@ -1128,14 +1139,14 @@ async function loadLiquidaciones() {
     try {
         const month = parseInt(document.getElementById('liquidaciones-month').value);
         const year = parseInt(document.getElementById('liquidaciones-year').value);
-        
+
         const response = await fetch(`${API_BASE_URL}/transactions`);
         const transactions = await response.json();
-        
+
         let filtered = transactions.filter(t => {
             const date = new Date(t.date);
-            return date.getMonth() + 1 === month && 
-                   date.getFullYear() === year;
+            return date.getMonth() + 1 === month &&
+                date.getFullYear() === year;
         });
 
         // Apply search filter
@@ -1150,7 +1161,7 @@ async function loadLiquidaciones() {
 
         // Store total items for pagination
         paginationState.liquidaciones.totalItems = filtered.length;
-        
+
         // Apply pagination
         const paginated = paginateData(filtered, 'liquidaciones');
         displayLiquidaciones(paginated.data);
@@ -1164,7 +1175,7 @@ async function loadLiquidaciones() {
 // Display Liquidaciones
 function displayLiquidaciones(transactions) {
     const tbody = document.getElementById('liquidaciones-table-body');
-    
+
     if (transactions.length === 0) {
         tbody.innerHTML = `
             <tr>
@@ -1181,7 +1192,7 @@ function displayLiquidaciones(transactions) {
         const discountAmount = transaction.discountAmount || (parseFloat(transaction.amount) * discountPercentage / 100);
         const finalAmount = transaction.finalAmount || (parseFloat(transaction.amount) - discountAmount);
         const estado = finalAmount > 0 ? 'Pendiente' : 'Liquidado';
-        
+
         return `
         <tr>
             <td>${formatDate(transaction.date)}</td>
@@ -1230,7 +1241,7 @@ function deleteSwapFromStorage(id) {
 // Load Swap
 function loadSwap() {
     let swaps = getSwaps();
-    
+
     // Apply search filter
     const searchTerm = paginationState.swap.searchTerm;
     if (searchTerm) {
@@ -1244,7 +1255,7 @@ function loadSwap() {
 
     // Store total items for pagination
     paginationState.swap.totalItems = swaps.length;
-    
+
     // Apply pagination
     const paginated = paginateData(swaps, 'swap');
     displaySwaps(paginated.data);
@@ -1254,7 +1265,7 @@ function loadSwap() {
 // Display Swaps
 function displaySwaps(swaps) {
     const tbody = document.getElementById('swap-table-body');
-    
+
     if (swaps.length === 0) {
         tbody.innerHTML = `
             <tr>
@@ -1277,12 +1288,20 @@ function displaySwaps(swaps) {
             <td>${parseFloat(swap.rate).toFixed(6)}</td>
             <td><strong>$${result.toFixed(2)}</strong></td>
             <td>
-                <button class="btn-action btn-edit" onclick="editSwap(${swap.id})">
-                    Editar
-                </button>
-                <button class="btn-action" onclick="deleteSwap(${swap.id})">
-                    Eliminar
-                </button>
+                <div class="actions-container">
+                    <button class="btn-action-icon btn-edit" onclick="editSwap(${swap.id})" title="Editar">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                        </svg>
+                    </button>
+                    <button class="btn-action-icon btn-delete" onclick="deleteSwap(${swap.id})" title="Eliminar">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </div>
             </td>
         </tr>
     `;
@@ -1293,7 +1312,7 @@ function displaySwaps(swaps) {
 function openSwapModal() {
     const modal = document.getElementById('swap-modal');
     modal.style.display = 'block';
-    
+
     if (!editingSwapId) {
         document.getElementById('swap-modal-title').textContent = 'Comprar / Vender';
         document.getElementById('swap-form').reset();
@@ -1330,17 +1349,17 @@ function reverseSwap() {
     const toSelect = document.getElementById('swap-to');
     const amountInput = document.getElementById('swap-amount');
     const resultInput = document.getElementById('swap-result');
-    
+
     // Intercambiar valores
     const tempFrom = fromSelect.value;
     fromSelect.value = toSelect.value;
     toSelect.value = tempFrom;
-    
+
     // Intercambiar cantidades
     const tempAmount = amountInput.value;
     amountInput.value = resultInput.value;
     resultInput.value = tempAmount;
-    
+
     // Recalcular
     const event = new Event('input');
     amountInput.dispatchEvent(event);
@@ -1351,7 +1370,7 @@ async function saveSwap() {
     const amount = parseFloat(document.getElementById('swap-amount').value);
     const result = parseFloat(document.getElementById('swap-result').value);
     const rate = amount > 0 && result > 0 ? result / amount : 0;
-    
+
     const formData = {
         date: document.getElementById('swap-date').value,
         from: document.getElementById('swap-from').value,
@@ -1365,19 +1384,19 @@ async function saveSwap() {
             // Actualizar swap existente
             const swaps = getSwaps();
             const existingSwap = swaps.find(s => s.id === editingSwapId);
-            
+
             if (existingSwap) {
                 const updatedSwap = {
                     ...existingSwap,
                     ...formData,
                     updatedAt: new Date().toISOString()
                 };
-                
+
                 updateSwapInStorage(editingSwapId, updatedSwap);
-                
+
                 // Registrar en historial
                 registerAction('editar', previousSwapData, updatedSwap);
-                
+
                 showSwapMessage('Swap actualizado correctamente', 'success');
             }
         } else {
@@ -1387,15 +1406,15 @@ async function saveSwap() {
                 ...formData,
                 createdAt: new Date().toISOString()
             };
-            
+
             saveSwapToStorage(newSwap);
-            
+
             // Registrar en historial
             registerAction('crear', null, { ...newSwap, type: 'swap' });
-            
+
             showSwapMessage('Swap creado correctamente', 'success');
         }
-        
+
         setTimeout(() => {
             closeSwapModal();
             loadSwap();
@@ -1409,32 +1428,32 @@ async function saveSwap() {
 function editSwap(id) {
     const swaps = getSwaps();
     const swap = swaps.find(s => s.id === id);
-    
+
     if (!swap) {
         showSwapMessage('Swap no encontrado', 'error');
         return;
     }
-    
+
     editingSwapId = id;
     previousSwapData = { ...swap };
-    
+
     // Llenar el formulario
     document.getElementById('swap-date').value = swap.date;
     document.getElementById('swap-from').value = swap.from;
     document.getElementById('swap-to').value = swap.to;
     document.getElementById('swap-amount').value = swap.amount;
-    
+
     // Calcular resultado
     const result = parseFloat(swap.amount) * parseFloat(swap.rate);
     document.getElementById('swap-result').value = result.toFixed(2);
-    
+
     // Cambiar título
     document.getElementById('swap-modal-title').textContent = 'Editar Swap';
-    
+
     // Actualizar cálculos
     const event = new Event('input');
     document.getElementById('swap-amount').dispatchEvent(event);
-    
+
     // Abrir modal
     openSwapModal();
 }
@@ -1444,14 +1463,14 @@ function deleteSwap(id) {
     if (!confirm('¿Está seguro de eliminar este swap?')) {
         return;
     }
-    
+
     const swaps = getSwaps();
     const swap = swaps.find(s => s.id === id);
-    
+
     if (swap) {
         // Registrar eliminación en historial
         registerAction('eliminar', { ...swap, type: 'swap' }, null);
-        
+
         deleteSwapFromStorage(id);
         showSwapMessage('Swap eliminado correctamente', 'success');
         loadSwap();
@@ -1462,7 +1481,7 @@ function deleteSwap(id) {
 function showSwapMessage(message, type) {
     const modalBody = document.getElementById('swap-modal-body');
     modalBody.innerHTML = `<div class="${type}">${message}</div>`;
-    
+
     setTimeout(() => {
         modalBody.innerHTML = '';
     }, 3000);
@@ -1499,34 +1518,34 @@ function registerAction(type, oldData, newData, customTimestamp = null) {
 function syncExistingTransactionsToHistorial() {
     const historial = getHistorialActions();
     const syncedIds = new Set();
-    
+
     // Obtener IDs de transacciones ya registradas en el historial (solo acciones de crear)
     historial.forEach(action => {
         if (action.type === 'crear' && action.newData && action.newData.id) {
             syncedIds.add(action.newData.id);
         }
     });
-    
+
     // Verificar si ya se hizo la sincronización inicial
     const syncDone = localStorage.getItem('historialSyncDone');
-    
+
     // Si ya se hizo la sincronización, no hacer nada más
     if (syncDone) {
         return;
     }
-    
+
     // Registrar transacciones que no están en el historial
     let syncedCount = 0;
     allTransactions.forEach(transaction => {
         if (!syncedIds.has(transaction.id)) {
             // Usar la fecha de la transacción como timestamp, o la fecha actual si no tiene
             const transactionDate = transaction.date ? new Date(transaction.date).toISOString() : new Date().toISOString();
-            
+
             registerAction('crear', null, transaction, transactionDate);
             syncedCount++;
         }
     });
-    
+
     // Marcar que la sincronización inicial se ha completado
     if (syncedCount > 0 || allTransactions.length === 0) {
         localStorage.setItem('historialSyncDone', 'true');
@@ -1539,9 +1558,9 @@ function loadHistorial() {
         const month = parseInt(document.getElementById('historial-month').value);
         const year = parseInt(document.getElementById('historial-year').value);
         const actionType = document.getElementById('historial-action').value;
-        
+
         let actions = getHistorialActions();
-        
+
         // Filter by month if selected
         if (month > 0) {
             actions = actions.filter(a => {
@@ -1549,7 +1568,7 @@ function loadHistorial() {
                 return date.getMonth() + 1 === month;
             });
         }
-        
+
         // Filter by year if selected
         if (year > 0) {
             actions = actions.filter(a => {
@@ -1557,7 +1576,7 @@ function loadHistorial() {
                 return date.getFullYear() === year;
             });
         }
-        
+
         // Filter by action type if selected
         if (actionType) {
             actions = actions.filter(a => a.type === actionType);
@@ -1573,19 +1592,19 @@ function loadHistorial() {
                 const description = ((a.newData || a.oldData)?.description || '').toLowerCase();
                 const category = ((a.newData || a.oldData)?.category || '').toLowerCase();
                 const actionType = (a.type || '').toLowerCase();
-                const details = (a.newData || a.oldData || {}).type === 'swap' 
+                const details = (a.newData || a.oldData || {}).type === 'swap'
                     ? `${(a.newData || a.oldData)?.from || ''} ${(a.newData || a.oldData)?.to || ''}`.toLowerCase()
                     : '';
-                return description.includes(searchTerm) || 
-                       category.includes(searchTerm) || 
-                       actionType.includes(searchTerm) ||
-                       details.includes(searchTerm);
+                return description.includes(searchTerm) ||
+                    category.includes(searchTerm) ||
+                    actionType.includes(searchTerm) ||
+                    details.includes(searchTerm);
             });
         }
 
         // Store total items for pagination
         paginationState.historial.totalItems = actions.length;
-        
+
         // Apply pagination
         const paginated = paginateData(actions, 'historial');
         displayHistorial(paginated.data);
@@ -1599,7 +1618,7 @@ function loadHistorial() {
 // Display Historial
 function displayHistorial(actions) {
     const tbody = document.getElementById('historial-table-body');
-    
+
     if (actions.length === 0) {
         tbody.innerHTML = `
             <tr>
@@ -1614,11 +1633,11 @@ function displayHistorial(actions) {
     tbody.innerHTML = actions.map(action => {
         const data = action.newData || action.oldData;
         const isSwap = data?.type === 'swap';
-        
+
         let actionLabel = '';
         let actionClass = '';
         let details = '';
-        
+
         if (action.type === 'crear') {
             actionLabel = 'Creado';
             actionClass = 'action-crear';
@@ -1665,12 +1684,12 @@ function displayHistorial(actions) {
                 details = 'Transacción eliminada';
             }
         }
-        
+
         // Mostrar información según el tipo
         let description = '-';
         let category = '-';
         let amount = '-';
-        
+
         if (isSwap) {
             description = `Swap ${data?.from || '-'} → ${data?.to || '-'}`;
             category = 'Swap';
@@ -1684,7 +1703,7 @@ function displayHistorial(actions) {
             const finalAmount = data?.finalAmount || (parseFloat(data?.amount || 0) - discountAmount);
             amount = data?.amount ? `$${finalAmount.toFixed(2)}` : '-';
         }
-        
+
         return `
         <tr class="historial-row ${actionClass}">
             <td>${formatDateTime(action.timestamp)}</td>
@@ -1758,7 +1777,7 @@ function showMessage(message, type) {
     const modalBody = document.getElementById('modal-body');
     if (modalBody) {
         modalBody.innerHTML = `<div class="${type}">${message}</div>`;
-        
+
         setTimeout(() => {
             modalBody.innerHTML = '';
         }, 3000);
@@ -1777,7 +1796,7 @@ function openConfigModal() {
     if (!modal) return;
     modal.style.display = 'block';
     loadConfig();
-    
+
     // Setup tab switching
     const tabs = document.querySelectorAll('.config-tab');
     tabs.forEach(tab => {
@@ -1786,12 +1805,12 @@ function openConfigModal() {
             switchConfigTab(tabName);
         });
     });
-    
+
     // Setup action buttons
     const exportBtn = document.getElementById('btn-export-data');
     const clearCacheBtn = document.getElementById('btn-clear-cache');
     const resetDataBtn = document.getElementById('btn-reset-data');
-    
+
     if (exportBtn) {
         exportBtn.onclick = exportAllData;
     }
@@ -1818,11 +1837,11 @@ function switchConfigTab(tabName) {
     document.querySelectorAll('.config-tab-content').forEach(content => {
         content.classList.remove('active');
     });
-    
+
     // Add active to selected tab
     const selectedTab = document.querySelector(`[data-tab="${tabName}"]`);
     const selectedContent = document.getElementById(`config-${tabName}`);
-    
+
     if (selectedTab) selectedTab.classList.add('active');
     if (selectedContent) selectedContent.classList.add('active');
 }
@@ -1853,12 +1872,12 @@ function saveConfig() {
         theme: document.getElementById('config-theme').value,
         autoSync: document.getElementById('config-auto-sync').checked
     };
-    
+
     localStorage.setItem('appConfig', JSON.stringify(config));
-    
+
     // Apply config changes
     applyConfig(config);
-    
+
     // Show success message
     alert('Configuración guardada correctamente');
     closeConfigModal();
@@ -1866,7 +1885,7 @@ function saveConfig() {
 
 function loadConfig() {
     const config = getConfig();
-    
+
     const dateFormat = document.getElementById('config-date-format');
     const currencyFormat = document.getElementById('config-currency-format');
     const itemsPerPage = document.getElementById('config-items-per-page');
@@ -1875,7 +1894,7 @@ function loadConfig() {
     const compactView = document.getElementById('config-compact-view');
     const theme = document.getElementById('config-theme');
     const autoSync = document.getElementById('config-auto-sync');
-    
+
     if (dateFormat) dateFormat.value = config.dateFormat;
     if (currencyFormat) currencyFormat.value = config.currencyFormat;
     if (itemsPerPage) itemsPerPage.value = config.itemsPerPage;
@@ -1891,14 +1910,14 @@ function applyConfig(config) {
     Object.keys(paginationState).forEach(section => {
         paginationState[section].itemsPerPage = config.itemsPerPage;
     });
-    
+
     // Apply theme
     if (config.theme === 'dark') {
         document.body.classList.add('dark-theme');
     } else {
         document.body.classList.remove('dark-theme');
     }
-    
+
     // Reload current section to apply changes
     const activeSection = document.querySelector('.app-section.active');
     if (activeSection) {
@@ -1923,7 +1942,7 @@ function exportAllData() {
         config: getConfig(),
         exportDate: new Date().toISOString()
     };
-    
+
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -1931,7 +1950,7 @@ function exportAllData() {
     link.download = `payouts-backup-${new Date().toISOString().split('T')[0]}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    
+
     alert('Datos exportados correctamente');
 }
 
@@ -1974,9 +1993,9 @@ let statsCharts = {
 function loadStatistics() {
     try {
         const selectedYear = parseInt(document.getElementById('stats-year').value);
-        
+
         let transactions = allTransactions;
-        
+
         // Filter by year if selected
         if (selectedYear > 0) {
             transactions = transactions.filter(t => {
@@ -1984,29 +2003,29 @@ function loadStatistics() {
                 return date.getFullYear() === selectedYear;
             });
         }
-        
+
         if (transactions.length === 0) {
             showEmptyStatistics();
             return;
         }
-        
+
         // Calculate statistics using lodash
         const stats = calculateStatistics(transactions);
-        
+
         if (!stats) {
             showEmptyStatistics();
             return;
         }
-        
+
         // Update summary cards
         updateStatsSummaryCards(stats);
-        
+
         // Update charts
         updateCharts(stats, transactions);
-        
+
         // Update detailed tables
         updateStatsTables(stats, transactions);
-        
+
     } catch (error) {
         console.error('Error loading statistics:', error);
         showMessage('Error al cargar las estadísticas', 'error');
@@ -2018,9 +2037,9 @@ function calculateStatistics(transactions) {
         console.error('Lodash no está disponible');
         return null;
     }
-    
+
     const _ = window._;
-    
+
     // Calculate final amounts
     const transactionsWithFinal = transactions.map(t => {
         const discountPercentage = t.discountPercentage || 0;
@@ -2028,52 +2047,52 @@ function calculateStatistics(transactions) {
         const finalAmount = t.finalAmount || (parseFloat(t.amount) - discountAmount);
         return { ...t, finalAmount };
     });
-    
+
     // Total spent
     const totalSpent = _.sumBy(transactionsWithFinal, 'finalAmount');
-    
+
     // Group by month
     const byMonth = _.groupBy(transactionsWithFinal, t => {
         const date = new Date(t.date);
         return date.getMonth() + 1;
     });
-    
+
     const monthlyTotals = _.mapValues(byMonth, monthTrans => _.sumBy(monthTrans, 'finalAmount'));
     const monthlyAverages = _.mapValues(byMonth, monthTrans => _.meanBy(monthTrans, 'finalAmount'));
     const monthlyCounts = _.mapValues(byMonth, monthTrans => monthTrans.length);
-    
+
     // Group by category
     const byCategory = _.groupBy(transactionsWithFinal, 'category');
     const categoryTotals = _.mapValues(byCategory, catTrans => _.sumBy(catTrans, 'finalAmount'));
     const categoryCounts = _.mapValues(byCategory, catTrans => catTrans.length);
     const categoryAverages = _.mapValues(byCategory, catTrans => _.meanBy(catTrans, 'finalAmount'));
-    
+
     // Top category
     const topCategory = _.maxBy(_.keys(categoryTotals), cat => categoryTotals[cat]);
-    
+
     // Statistics
     const mean = _.meanBy(transactionsWithFinal, 'finalAmount');
     const median = _.medianBy(transactionsWithFinal, 'finalAmount');
     const min = _.minBy(transactionsWithFinal, 'finalAmount');
     const max = _.maxBy(transactionsWithFinal, 'finalAmount');
-    
+
     // Calculate standard deviation
     const variance = _.meanBy(transactionsWithFinal, t => Math.pow(t.finalAmount - mean, 2));
     const stdDev = Math.sqrt(variance);
-    
+
     // Monthly average
     const activeMonths = _.keys(byMonth).length || 1;
     const monthlyAvg = totalSpent / activeMonths;
-    
+
     // Previous period comparison
     const currentMonth = new Date().getMonth() + 1;
     const previousMonth = currentMonth === 1 ? 12 : currentMonth - 1;
     const currentMonthTotal = monthlyTotals[currentMonth] || 0;
     const previousMonthTotal = monthlyTotals[previousMonth] || 0;
-    const monthChange = previousMonthTotal > 0 
+    const monthChange = previousMonthTotal > 0
         ? ((currentMonthTotal - previousMonthTotal) / previousMonthTotal * 100)
         : 0;
-    
+
     return {
         totalSpent,
         totalTransactions: transactions.length,
@@ -2099,12 +2118,12 @@ function calculateStatistics(transactions) {
 
 function updateStatsSummaryCards(stats) {
     if (!stats) return;
-    
+
     document.getElementById('metric-total-spent').textContent = `$${stats.totalSpent.toFixed(2)}`;
     document.getElementById('metric-monthly-avg').textContent = `$${stats.monthlyAvg.toFixed(2)}`;
     document.getElementById('metric-top-category').textContent = stats.topCategory || '-';
     document.getElementById('metric-total-transactions').textContent = stats.totalTransactions;
-    
+
     // Total change
     const totalChangeEl = document.getElementById('metric-total-change');
     const totalChangeIndicator = totalChangeEl.querySelector('.change-indicator');
@@ -2118,7 +2137,7 @@ function updateStatsSummaryCards(stats) {
         totalChangeIndicator.textContent = 'Sin cambios';
         totalChangeIndicator.className = 'change-indicator';
     }
-    
+
     // Category amount
     const categoryAmountEl = document.getElementById('metric-category-amount');
     const categoryAmountIndicator = categoryAmountEl.querySelector('.change-indicator');
@@ -2132,18 +2151,18 @@ function updateStatsSummaryCards(stats) {
 
 function updateCharts(stats, transactions) {
     if (!stats || !window.Chart) return;
-    
+
     // Destroy existing charts
     Object.values(statsCharts).forEach(chart => {
         if (chart) chart.destroy();
     });
-    
+
     // Monthly Expenses Chart
     const monthlyCtx = document.getElementById('chart-monthly-expenses');
     if (monthlyCtx) {
         const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         const monthlyData = monthNames.map((_, index) => stats.monthlyTotals[index + 1] || 0);
-        
+
         statsCharts.monthlyExpenses = new Chart(monthlyCtx, {
             type: 'bar',
             data: {
@@ -2173,7 +2192,7 @@ function updateCharts(stats, transactions) {
                     y: {
                         beginAtZero: true,
                         ticks: {
-                            callback: function(value) {
+                            callback: function (value) {
                                 return '$' + value.toFixed(0);
                             }
                         },
@@ -2190,7 +2209,7 @@ function updateCharts(stats, transactions) {
             }
         });
     }
-    
+
     // Category Pie Chart
     const pieCtx = document.getElementById('chart-category-pie');
     if (pieCtx) {
@@ -2205,7 +2224,7 @@ function updateCharts(stats, transactions) {
             'rgba(156, 39, 176, 0.8)',
             'rgba(255, 152, 0, 0.8)'
         ];
-        
+
         statsCharts.categoryPie = new Chart(pieCtx, {
             type: 'doughnut',
             data: {
@@ -2232,7 +2251,7 @@ function updateCharts(stats, transactions) {
                         backgroundColor: 'rgba(0, 0, 0, 0.8)',
                         padding: 12,
                         callbacks: {
-                            label: function(context) {
+                            label: function (context) {
                                 const label = context.label || '';
                                 const value = context.parsed || 0;
                                 const total = context.dataset.data.reduce((a, b) => a + b, 0);
@@ -2245,13 +2264,13 @@ function updateCharts(stats, transactions) {
             }
         });
     }
-    
+
     // Trend Line Chart
     const trendCtx = document.getElementById('chart-trend-line');
     if (trendCtx) {
         const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
         const monthlyData = monthNames.map((_, index) => stats.monthlyTotals[index + 1] || 0);
-        
+
         statsCharts.trendLine = new Chart(trendCtx, {
             type: 'line',
             data: {
@@ -2285,7 +2304,7 @@ function updateCharts(stats, transactions) {
                     y: {
                         beginAtZero: true,
                         ticks: {
-                            callback: function(value) {
+                            callback: function (value) {
                                 return '$' + value.toFixed(0);
                             }
                         },
@@ -2302,14 +2321,14 @@ function updateCharts(stats, transactions) {
             }
         });
     }
-    
+
     // Top Categories Chart
     const topCtx = document.getElementById('chart-top-categories');
     if (topCtx) {
         const sortedCategories = Object.entries(stats.categoryTotals)
             .sort((a, b) => b[1] - a[1])
             .slice(0, 5);
-        
+
         statsCharts.topCategories = new Chart(topCtx, {
             type: 'bar',
             data: {
@@ -2338,7 +2357,7 @@ function updateCharts(stats, transactions) {
                     x: {
                         beginAtZero: true,
                         ticks: {
-                            callback: function(value) {
+                            callback: function (value) {
                                 return '$' + value.toFixed(0);
                             }
                         },
@@ -2359,7 +2378,7 @@ function updateCharts(stats, transactions) {
 
 function updateStatsTables(stats, transactions) {
     if (!stats) return;
-    
+
     // General Statistics Table
     const generalTable = document.getElementById('stats-general-table');
     if (generalTable) {
@@ -2394,7 +2413,7 @@ function updateStatsTables(stats, transactions) {
             </tr>
         `;
     }
-    
+
     // Category Table
     const categoryTable = document.getElementById('stats-category-table');
     if (categoryTable) {
@@ -2412,15 +2431,15 @@ function updateStatsTables(stats, transactions) {
                     </tr>
                 `;
             }).join('');
-        
+
         categoryTable.innerHTML = sortedCategories || '<tr><td colspan="4" class="empty-state">No hay datos</td></tr>';
     }
-    
+
     // Temporal Analysis Table
     const temporalTable = document.getElementById('stats-temporal-table');
     if (temporalTable) {
-        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
-                           'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         const temporalData = Object.entries(stats.monthlyTotals)
             .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
             .map(([month, total]) => {
@@ -2436,7 +2455,7 @@ function updateStatsTables(stats, transactions) {
                     </tr>
                 `;
             }).join('');
-        
+
         temporalTable.innerHTML = temporalData || '<tr><td colspan="4" class="empty-state">No hay datos</td></tr>';
     }
 }
@@ -2446,17 +2465,17 @@ function showEmptyStatistics() {
     document.getElementById('metric-monthly-avg').textContent = '$0.00';
     document.getElementById('metric-top-category').textContent = '-';
     document.getElementById('metric-total-transactions').textContent = '0';
-    
+
     // Destroy charts
     Object.values(statsCharts).forEach(chart => {
         if (chart) chart.destroy();
     });
-    
+
     // Clear tables
     const generalTable = document.getElementById('stats-general-table');
     const categoryTable = document.getElementById('stats-category-table');
     const temporalTable = document.getElementById('stats-temporal-table');
-    
+
     if (generalTable) generalTable.innerHTML = '<tr><td colspan="2" class="empty-state">No hay datos</td></tr>';
     if (categoryTable) categoryTable.innerHTML = '<tr><td colspan="4" class="empty-state">No hay datos</td></tr>';
     if (temporalTable) temporalTable.innerHTML = '<tr><td colspan="4" class="empty-state">No hay datos</td></tr>';
@@ -2468,28 +2487,28 @@ function exportStatisticsExcel() {
             alert('La librería de Excel no está disponible');
             return;
         }
-        
+
         const selectedYear = parseInt(document.getElementById('stats-year').value);
         let transactions = allTransactions;
-        
+
         if (selectedYear > 0) {
             transactions = transactions.filter(t => {
                 const date = new Date(t.date);
                 return date.getFullYear() === selectedYear;
             });
         }
-        
+
         if (transactions.length === 0) {
             alert('No hay datos para exportar');
             return;
         }
-        
+
         const stats = calculateStatistics(transactions);
         if (!stats) return;
-        
+
         // Create workbook
         const wb = XLSX.utils.book_new();
-        
+
         // Sheet 1: Resumen
         const summaryData = [
             ['ESTADÍSTICAS GENERALES'],
@@ -2508,7 +2527,7 @@ function exportStatisticsExcel() {
         ];
         const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
         XLSX.utils.book_append_sheet(wb, ws1, 'Resumen');
-        
+
         // Sheet 2: Por Categoría
         const categoryData = [['Categoría', 'Total', 'Porcentaje', 'Promedio', 'Cantidad']];
         Object.entries(stats.categoryTotals)
@@ -2521,10 +2540,10 @@ function exportStatisticsExcel() {
             });
         const ws2 = XLSX.utils.aoa_to_sheet(categoryData);
         XLSX.utils.book_append_sheet(wb, ws2, 'Por Categoría');
-        
+
         // Sheet 3: Por Mes
-        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
-                           'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+            'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
         const monthlyData = [['Mes', 'Total', 'Promedio', 'Transacciones']];
         Object.entries(stats.monthlyTotals)
             .sort((a, b) => parseInt(a[0]) - parseInt(b[0]))
@@ -2536,7 +2555,7 @@ function exportStatisticsExcel() {
             });
         const ws3 = XLSX.utils.aoa_to_sheet(monthlyData);
         XLSX.utils.book_append_sheet(wb, ws3, 'Por Mes');
-        
+
         // Sheet 4: Transacciones Detalladas
         const transactionsData = [['Fecha', 'Descripción', 'Categoría', 'Monto', 'Descuento', 'Final']];
         transactions.forEach(t => {
@@ -2554,11 +2573,11 @@ function exportStatisticsExcel() {
         });
         const ws4 = XLSX.utils.aoa_to_sheet(transactionsData);
         XLSX.utils.book_append_sheet(wb, ws4, 'Transacciones');
-        
+
         // Export
         const yearText = selectedYear > 0 ? selectedYear : 'Todos';
         XLSX.writeFile(wb, `estadisticas-${yearText}.xlsx`);
-        
+
         showMessage('Excel exportado correctamente', 'success');
     } catch (error) {
         console.error('Error exporting Excel:', error);
@@ -2571,7 +2590,7 @@ async function exportStatisticsPDF() {
         const selectedYear = parseInt(document.getElementById('stats-year').value);
         const year = selectedYear > 0 ? selectedYear : new Date().getFullYear();
         const currentMonth = new Date().getMonth() + 1;
-        
+
         // Use the existing report endpoint
         const url = `${API_BASE_URL}/reports/generate/${year}/${currentMonth}/pdf`;
         const link = document.createElement('a');
@@ -2580,7 +2599,7 @@ async function exportStatisticsPDF() {
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
-        
+
         showMessage('PDF exportado correctamente', 'success');
     } catch (error) {
         console.error('Error exporting PDF:', error);
@@ -2616,7 +2635,7 @@ function getAllCategories() {
 
 // Check if a category is default (cannot be deleted)
 function isDefaultCategory(categoryName) {
-    return DEFAULT_CATEGORIES.some(cat => 
+    return DEFAULT_CATEGORIES.some(cat =>
         cat.toLowerCase() === categoryName.toLowerCase()
     );
 }
@@ -2625,48 +2644,48 @@ function isDefaultCategory(categoryName) {
 function addCategory(categoryName) {
     console.log('[CATEGORY] Iniciando creación de categoría');
     console.log('[CATEGORY] Nombre recibido:', categoryName);
-    
+
     if (!categoryName || !categoryName.trim()) {
         console.log('[CATEGORY] ❌ Error: Nombre vacío');
         showMessage('El nombre de la categoría no puede estar vacío', 'error');
         return false;
     }
-    
+
     const trimmedName = categoryName.trim();
     console.log('[CATEGORY] Nombre procesado:', trimmedName);
-    
+
     const allCategories = getAllCategories();
     console.log('[CATEGORY] Categorías actuales:', allCategories);
-    
+
     // Check if category already exists (case-insensitive)
-    const categoryExists = allCategories.some(cat => 
+    const categoryExists = allCategories.some(cat =>
         cat.toLowerCase() === trimmedName.toLowerCase()
     );
-    
+
     if (categoryExists) {
         console.log('[CATEGORY] ❌ Error: Categoría ya existe');
         showMessage('Esta categoría ya existe', 'error');
         return false;
     }
-    
+
     // Add new category to custom categories
     const customCategories = loadCustomCategories();
     console.log('[CATEGORY] Categorías personalizadas antes:', customCategories);
     customCategories.push(trimmedName);
     console.log('[CATEGORY] Categorías personalizadas después:', customCategories);
-    
+
     saveCustomCategories(customCategories);
     console.log('[CATEGORY] ✅ Categoría guardada en localStorage');
-    
+
     // Verify it was saved
     const verifyCategories = loadCustomCategories();
     console.log('[CATEGORY] Verificación - categorías cargadas:', verifyCategories);
-    
+
     // Update UI
     updateCategoriesList();
     updateCategorySelect();
     console.log('[CATEGORY] ✅ UI actualizada');
-    
+
     // Return true - the success popup will be shown by the form handler
     // after closing the create category modal
     return true;
@@ -2678,36 +2697,36 @@ function deleteCategory(categoryName) {
         showMessage('No se pueden eliminar las categorías predeterminadas', 'error');
         return false;
     }
-    
+
     const customCategories = loadCustomCategories();
-    
+
     // Check if category is in use
-    const categoryInUse = allTransactions.some(t => 
+    const categoryInUse = allTransactions.some(t =>
         t.category && t.category.toLowerCase() === categoryName.toLowerCase()
     );
-    
+
     if (categoryInUse) {
-        const count = allTransactions.filter(t => 
+        const count = allTransactions.filter(t =>
             t.category && t.category.toLowerCase() === categoryName.toLowerCase()
         ).length;
         if (!confirm(`La categoría "${categoryName}" está siendo usada en ${count} transacción(es). ¿Deseas eliminarla de todas formas?`)) {
             return false;
         }
     }
-    
+
     // Remove category from custom categories
-    const updatedCategories = customCategories.filter(cat => 
+    const updatedCategories = customCategories.filter(cat =>
         cat.toLowerCase() !== categoryName.toLowerCase()
     );
-    
+
     saveCustomCategories(updatedCategories);
-    
+
     // Update UI - updateCategorySelect will refresh the select
     updateCategorySelect();
-    
+
     // Note: updateCategoriesList is called from deleteCategoryFromModal if needed
     // This function is used internally, so we don't update the modal list here
-    
+
     showMessage(`Categoría "${categoryName}" eliminada correctamente`, 'success');
     return true;
 }
@@ -2716,25 +2735,25 @@ function deleteCategory(categoryName) {
 function updateCategoriesList(searchTerm = '') {
     const categoriesList = document.getElementById('categories-list');
     if (!categoriesList) return;
-    
+
     const allCategories = getAllCategories();
-    
+
     // Filter categories by search term
     const searchLower = searchTerm.toLowerCase().trim();
-    const filteredDefaultCats = allCategories.filter(cat => 
+    const filteredDefaultCats = allCategories.filter(cat =>
         isDefaultCategory(cat) && (searchLower === '' || cat.toLowerCase().includes(searchLower))
     );
-    const filteredCustomCats = allCategories.filter(cat => 
+    const filteredCustomCats = allCategories.filter(cat =>
         !isDefaultCategory(cat) && (searchLower === '' || cat.toLowerCase().includes(searchLower))
     );
-    
+
     if (filteredDefaultCats.length === 0 && filteredCustomCats.length === 0) {
         categoriesList.innerHTML = '<p style="color: #666; padding: 1rem; text-align: center;">No se encontraron categorías que coincidan con la búsqueda</p>';
         return;
     }
-    
+
     let html = '';
-    
+
     // Default categories section
     if (filteredDefaultCats.length > 0) {
         html += '<div style="margin-bottom: 1.5rem;">';
@@ -2760,7 +2779,7 @@ function updateCategoriesList(searchTerm = '') {
         });
         html += '</div></div>';
     }
-    
+
     // Custom categories section
     if (filteredCustomCats.length > 0) {
         html += '<div>';
@@ -2812,7 +2831,7 @@ function updateCategoriesList(searchTerm = '') {
     } else if (allCategories.filter(cat => !isDefaultCategory(cat)).length === 0) {
         html += '<p style="color: #999; padding: 1rem; text-align: center; font-style: italic;">No hay categorías personalizadas. Crea una nueva desde el formulario de transacciones.</p>';
     }
-    
+
     categoriesList.innerHTML = html;
 }
 
@@ -2831,13 +2850,13 @@ function deleteCategoryFromModal(categoryName) {
 function updateCategorySelect() {
     const categorySelect = document.getElementById('category');
     if (!categorySelect) return;
-    
+
     const currentValue = categorySelect.value;
     const allCategories = getAllCategories();
-    
+
     // Clear and repopulate
     categorySelect.innerHTML = '<option value="">Selecciona una categoría</option>';
-    
+
     // Add default categories first
     DEFAULT_CATEGORIES.forEach(category => {
         const option = document.createElement('option');
@@ -2845,7 +2864,7 @@ function updateCategorySelect() {
         option.textContent = category;
         categorySelect.appendChild(option);
     });
-    
+
     // Add custom categories
     const customCategories = loadCustomCategories();
     if (customCategories.length > 0) {
@@ -2854,7 +2873,7 @@ function updateCategorySelect() {
         separator.disabled = true;
         separator.textContent = '──────────';
         categorySelect.appendChild(separator);
-        
+
         customCategories.forEach(category => {
             const option = document.createElement('option');
             option.value = category;
@@ -2862,13 +2881,13 @@ function updateCategorySelect() {
             categorySelect.appendChild(option);
         });
     }
-    
+
     // Add "Create category" option at the end
     const createOption = document.createElement('option');
     createOption.value = '__CREATE_CATEGORY__';
     createOption.textContent = '➕ Crear categoría';
     categorySelect.appendChild(createOption);
-    
+
     // Restore previous value if it still exists
     if (currentValue && allCategories.includes(currentValue)) {
         categorySelect.value = currentValue;
@@ -2937,7 +2956,7 @@ function closeCategoriesModal() {
 function initializeCategories() {
     // Update category select with saved categories
     updateCategorySelect();
-    
+
     // Create category modal handlers
     const createCategoryForm = document.getElementById('create-category-form');
     if (createCategoryForm) {
@@ -2948,13 +2967,13 @@ function initializeCategories() {
             const categoryNameInput = document.getElementById('new-category-name');
             const categoryName = categoryNameInput ? categoryNameInput.value.trim() : '';
             console.log('[CATEGORY] Nombre del input:', categoryName);
-            
+
             if (categoryName) {
                 console.log('[CATEGORY] Llamando a addCategory...');
                 if (addCategory(categoryName)) {
                     console.log('[CATEGORY] ✅ Categoría creada exitosamente, cerrando modal');
                     closeCreateCategoryModal();
-                    
+
                     // Select the newly created category
                     const categorySelect = document.getElementById('category');
                     if (categorySelect) {
@@ -2962,7 +2981,7 @@ function initializeCategories() {
                         toggleConstructionFields(categoryName === 'Construcción');
                         console.log('[CATEGORY] ✅ Categoría seleccionada en el select');
                     }
-                    
+
                     // Show success popup after a short delay to ensure modal is closed
                     setTimeout(() => {
                         console.log('[CATEGORY] Mostrando popup de éxito después de cerrar modal');
@@ -2982,7 +3001,7 @@ function initializeCategories() {
             }
         });
     }
-    
+
     // Close create category modal buttons
     const closeCreateModalBtn = document.getElementById('close-create-category-modal');
     const cancelCreateBtn = document.getElementById('cancel-create-category-btn');
@@ -2992,7 +3011,7 @@ function initializeCategories() {
     if (cancelCreateBtn) {
         cancelCreateBtn.addEventListener('click', closeCreateCategoryModal);
     }
-    
+
     // Close create category modal when clicking outside
     const createModal = document.getElementById('create-category-modal');
     if (createModal) {
@@ -3002,7 +3021,7 @@ function initializeCategories() {
             }
         });
     }
-    
+
     // Close categories management modal buttons
     const closeModalBtn = document.getElementById('close-categories-modal');
     const closeModalBtn2 = document.getElementById('close-categories-modal-btn');
@@ -3012,7 +3031,7 @@ function initializeCategories() {
     if (closeModalBtn2) {
         closeModalBtn2.addEventListener('click', closeCategoriesModal);
     }
-    
+
     // Close categories management modal when clicking outside
     const categoriesModal = document.getElementById('categories-modal');
     if (categoriesModal) {
@@ -3022,7 +3041,7 @@ function initializeCategories() {
             }
         });
     }
-    
+
     // Search category input
     const searchCategoryInput = document.getElementById('search-category-input');
     if (searchCategoryInput) {
@@ -3031,13 +3050,13 @@ function initializeCategories() {
             updateCategoriesList(searchTerm);
         });
     }
-    
+
     // Close success modal button
     const closeSuccessBtn = document.getElementById('close-success-modal-btn');
     if (closeSuccessBtn) {
         closeSuccessBtn.addEventListener('click', closeCategorySuccessModal);
     }
-    
+
     // Close success modal when clicking outside
     const successModal = document.getElementById('category-success-modal');
     if (successModal) {
@@ -3053,29 +3072,29 @@ function initializeCategories() {
 function showCategorySuccessPopup(categoryName) {
     console.log('[CATEGORY] Mostrando popup de éxito para:', categoryName);
     console.log('[CATEGORY] Buscando modal con ID: category-success-modal');
-    
+
     const modal = document.getElementById('category-success-modal');
     const categoryNameEl = document.getElementById('success-category-name');
-    
+
     console.log('[CATEGORY] Modal encontrado:', modal ? 'Sí' : 'No');
     console.log('[CATEGORY] Elemento nombre encontrado:', categoryNameEl ? 'Sí' : 'No');
-    
+
     if (!modal) {
         console.error('[CATEGORY] ❌ Modal no encontrado en el DOM');
         alert(`✅ Categoría "${categoryName}" creada exitosamente!`);
         return;
     }
-    
+
     if (!categoryNameEl) {
         console.error('[CATEGORY] ❌ Elemento de nombre no encontrado');
         alert(`✅ Categoría "${categoryName}" creada exitosamente!`);
         return;
     }
-    
+
     try {
         categoryNameEl.textContent = categoryName;
         console.log('[CATEGORY] Nombre asignado al elemento');
-        
+
         // Force display and z-index
         modal.style.display = 'block';
         modal.style.zIndex = '10001';
@@ -3084,12 +3103,12 @@ function showCategorySuccessPopup(categoryName) {
         modal.style.left = '0';
         modal.style.width = '100%';
         modal.style.height = '100%';
-        
+
         console.log('[CATEGORY] Modal display establecido a block');
         console.log('[CATEGORY] Modal style.display actual:', modal.style.display);
         console.log('[CATEGORY] Modal computed style:', window.getComputedStyle(modal).display);
         console.log('[CATEGORY] Modal z-index:', modal.style.zIndex);
-        
+
         // Verify it's visible
         setTimeout(() => {
             const isVisible = window.getComputedStyle(modal).display !== 'none';
@@ -3099,7 +3118,7 @@ function showCategorySuccessPopup(categoryName) {
                 alert(`✅ ¡Categoría "${categoryName}" creada exitosamente!`);
             }
         }, 100);
-        
+
         // Auto close after 3 seconds
         setTimeout(() => {
             console.log('[CATEGORY] Cerrando modal automáticamente');
@@ -3129,10 +3148,10 @@ window.deleteCategory = deleteCategory;
 function parseAmount(amountString) {
     // Remove $ sign and spaces
     let cleaned = amountString.replace(/\$/g, '').replace(/\s/g, '').trim();
-    
+
     // Find the comma (decimal separator)
     const commaIndex = cleaned.lastIndexOf(',');
-    
+
     if (commaIndex !== -1) {
         // Split into integer and decimal parts
         const integerPart = cleaned.substring(0, commaIndex).replace(/\./g, ''); // Remove thousands separators
@@ -3143,7 +3162,7 @@ function parseAmount(amountString) {
         // No comma found, just remove dots (thousands separators)
         cleaned = cleaned.replace(/\./g, '');
     }
-    
+
     return parseFloat(cleaned);
 }
 
@@ -3153,10 +3172,10 @@ async function addDiarcoPurchase() {
         // Step 1: Add "diarco" category if it doesn't exist
         const categoryName = 'diarco';
         const allCategories = getAllCategories();
-        const categoryExists = allCategories.some(cat => 
+        const categoryExists = allCategories.some(cat =>
             cat.toLowerCase() === categoryName.toLowerCase()
         );
-        
+
         if (!categoryExists) {
             console.log('Creando categoría "diarco"...');
             const success = addCategory(categoryName);
@@ -3168,7 +3187,7 @@ async function addDiarcoPurchase() {
         } else {
             console.log('✅ La categoría "diarco" ya existe');
         }
-        
+
         // Step 2: Create the transaction with detailed information
         const transactionData = {
             amount: parseAmount('107.796,17'), // Total a Pagar
@@ -3220,9 +3239,9 @@ async function addDiarcoPurchase() {
                 ]
             }
         };
-        
+
         console.log('Creando transacción...', transactionData);
-        
+
         const response = await fetch(`${API_BASE_URL}/transactions`, {
             method: 'POST',
             headers: {
@@ -3230,18 +3249,18 @@ async function addDiarcoPurchase() {
             },
             body: JSON.stringify(transactionData)
         });
-        
+
         if (response.ok) {
             const transaction = await response.json();
             console.log('✅ Transacción creada exitosamente:', transaction);
             showMessage('Compra de Diarco agregada correctamente', 'success');
-            
+
             // Reload transactions
             loadTransactions();
-            
+
             // Update category select if form is open
             updateCategorySelect();
-            
+
             return transaction;
         } else {
             const error = await response.json();
@@ -3273,16 +3292,16 @@ async function viewTransactionDetails(id) {
             showMessage('Error al cargar los detalles de la transacción', 'error');
             return;
         }
-        
+
         const transaction = await response.json();
         currentTransactionDetails = transaction;
-        
+
         const modal = document.getElementById('transaction-details-modal');
         const content = document.getElementById('transaction-details-content');
         const title = document.getElementById('details-modal-title');
-        
+
         title.textContent = `Detalles de Transacción #${transaction.id}`;
-        
+
         // Build details HTML
         let html = `
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
@@ -3304,7 +3323,7 @@ async function viewTransactionDetails(id) {
                 </div>
             </div>
         `;
-        
+
         // Add detailed information if available
         if (transaction.details) {
             const details = transaction.details;
@@ -3312,7 +3331,7 @@ async function viewTransactionDetails(id) {
                 <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
                     <h4 style="margin: 0 0 1rem 0; color: #667eea;">Información Detallada</h4>
             `;
-            
+
             // Client information
             if (details.client || details.dni) {
                 html += `
@@ -3323,7 +3342,7 @@ async function viewTransactionDetails(id) {
                     </div>
                 `;
             }
-            
+
             // Payment information
             if (details.paymentMethod || details.paymentNumber) {
                 html += `
@@ -3334,12 +3353,12 @@ async function viewTransactionDetails(id) {
                     </div>
                 `;
             }
-            
+
             // Items count
             if (details.itemsCount) {
                 html += `<div style="margin-bottom: 1rem;"><strong>Cantidad de Artículos:</strong> ${details.itemsCount} unidades</div>`;
             }
-            
+
             // Products list
             if (details.products && Array.isArray(details.products) && details.products.length > 0) {
                 html += `
@@ -3359,10 +3378,10 @@ async function viewTransactionDetails(id) {
                                 </thead>
                                 <tbody>
                 `;
-                
+
                 let totalProducts = 0;
                 let totalDiscounts = 0;
-                
+
                 details.products.forEach(product => {
                     const quantity = product.quantity || 1;
                     const unitPrice = product.unitPrice || product.price || 0;
@@ -3371,10 +3390,10 @@ async function viewTransactionDetails(id) {
                     const finalUnitPrice = product.finalUnitPrice || (unitPrice - discount);
                     const subtotal = quantity * finalUnitPrice;
                     const totalDiscountForProduct = discount * quantity;
-                    
+
                     totalProducts += subtotal;
                     totalDiscounts += totalDiscountForProduct;
-                    
+
                     html += `
                         <tr ${discount > 0 ? 'style="background: #fff3cd;"' : ''}>
                             <td style="padding: 0.5rem; border: 1px solid #ddd;">${product.name || product.description || '-'}</td>
@@ -3390,7 +3409,7 @@ async function viewTransactionDetails(id) {
                         </tr>
                     `;
                 });
-                
+
                 // Add totals row
                 html += `
                                 </tbody>
@@ -3407,7 +3426,7 @@ async function viewTransactionDetails(id) {
                     </div>
                 `;
             }
-            
+
             // Discounts
             if (details.totalDiscount && details.totalDiscount > 0) {
                 html += `
@@ -3416,7 +3435,7 @@ async function viewTransactionDetails(id) {
                     </div>
                 `;
             }
-            
+
             // Taxes
             if (details.taxes) {
                 html += `
@@ -3429,7 +3448,7 @@ async function viewTransactionDetails(id) {
                     </div>
                 `;
             }
-            
+
             // Receipt information
             if (details.receipt) {
                 html += `
@@ -3441,10 +3460,10 @@ async function viewTransactionDetails(id) {
                     </div>
                 `;
             }
-            
+
             html += `</div>`;
         }
-        
+
         content.innerHTML = html;
         modal.style.display = 'block';
     } catch (error) {
@@ -3463,16 +3482,16 @@ function closeTransactionDetailsModal() {
 // Export transaction to Excel
 function exportTransactionToExcel() {
     if (!currentTransactionDetails) return;
-    
+
     if (!window.XLSX) {
         showMessage('La librería de Excel no está disponible', 'error');
         return;
     }
-    
+
     try {
         const transaction = currentTransactionDetails;
         const wb = XLSX.utils.book_new();
-        
+
         // Sheet 1: Resumen
         const summaryData = [
             ['DETALLES DE TRANSACCIÓN'],
@@ -3485,7 +3504,7 @@ function exportTransactionToExcel() {
             ['Descuento', transaction.discountPercentage + '%'],
             ['Total Final', transaction.finalAmount || transaction.amount],
         ];
-        
+
         if (transaction.details) {
             const details = transaction.details;
             summaryData.push(['']);
@@ -3496,10 +3515,10 @@ function exportTransactionToExcel() {
             if (details.paymentNumber) summaryData.push(['Número de Pago', details.paymentNumber]);
             if (details.itemsCount) summaryData.push(['Cantidad de Artículos', details.itemsCount]);
         }
-        
+
         const ws1 = XLSX.utils.aoa_to_sheet(summaryData);
         XLSX.utils.book_append_sheet(wb, ws1, 'Resumen');
-        
+
         // Sheet 2: Productos (si existen)
         if (transaction.details && transaction.details.products && Array.isArray(transaction.details.products)) {
             const productsData = [['Producto', 'Cantidad', 'Precio Unitario', 'Subtotal']];
@@ -3516,7 +3535,7 @@ function exportTransactionToExcel() {
             const ws2 = XLSX.utils.aoa_to_sheet(productsData);
             XLSX.utils.book_append_sheet(wb, ws2, 'Productos');
         }
-        
+
         const filename = `transaccion-${transaction.id}-${formatDate(transaction.date).replace(/\//g, '-')}.xlsx`;
         XLSX.writeFile(wb, filename);
         showMessage('Archivo Excel exportado correctamente', 'success');
@@ -3529,11 +3548,11 @@ function exportTransactionToExcel() {
 // Export transaction to PDF (using browser print)
 function exportTransactionToPDF() {
     if (!currentTransactionDetails) return;
-    
+
     // Create a print-friendly version
     const printWindow = window.open('', '_blank');
     const transaction = currentTransactionDetails;
-    
+
     let printContent = `
         <!DOCTYPE html>
         <html>
@@ -3558,7 +3577,7 @@ function exportTransactionToPDF() {
                 <tr><th>Total Final</th><td>$${transaction.finalAmount?.toFixed(2) || parseFloat(transaction.amount).toFixed(2)}</td></tr>
             </table>
     `;
-    
+
     if (transaction.details) {
         const details = transaction.details;
         printContent += '<h2>Información Detallada</h2>';
@@ -3574,9 +3593,9 @@ function exportTransactionToPDF() {
             printContent += '</table>';
         }
     }
-    
+
     printContent += '</body></html>';
-    
+
     printWindow.document.write(printContent);
     printWindow.document.close();
     printWindow.print();
@@ -3631,7 +3650,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    
+
     const importText = document.getElementById('import-text');
     if (importText) {
         importText.addEventListener('input', (e) => {
@@ -3652,10 +3671,10 @@ function previewImport(jsonText) {
             showMessage('El JSON debe ser un array de transacciones', 'error');
             return;
         }
-        
+
         const preview = document.getElementById('import-preview');
         const previewContent = document.getElementById('import-preview-content');
-        
+
         preview.style.display = 'block';
         previewContent.innerHTML = `
             <p><strong>Se encontraron ${data.length} transacción(es) para importar:</strong></p>
@@ -3672,29 +3691,29 @@ function previewImport(jsonText) {
 // Process import
 async function processImport() {
     const importText = document.getElementById('import-text').value.trim();
-    
+
     if (!importText) {
         showMessage('Por favor ingresa o selecciona un archivo JSON', 'error');
         return;
     }
-    
+
     try {
         const transactions = JSON.parse(importText);
         if (!Array.isArray(transactions)) {
             showMessage('El JSON debe ser un array de transacciones', 'error');
             return;
         }
-        
+
         if (transactions.length === 0) {
             showMessage('No hay transacciones para importar', 'error');
             return;
         }
-        
+
         let successCount = 0;
         let errorCount = 0;
-        
+
         showMessage(`Importando ${transactions.length} transacción(es)...`, 'info');
-        
+
         for (const transactionData of transactions) {
             try {
                 const response = await fetch(`${API_BASE_URL}/transactions`, {
@@ -3704,7 +3723,7 @@ async function processImport() {
                     },
                     body: JSON.stringify(transactionData)
                 });
-                
+
                 if (response.ok) {
                     successCount++;
                 } else {
@@ -3716,10 +3735,10 @@ async function processImport() {
                 console.error('Error importing transaction:', error);
             }
         }
-        
-        showMessage(`Importación completada: ${successCount} exitosas, ${errorCount} con errores`, 
+
+        showMessage(`Importación completada: ${successCount} exitosas, ${errorCount} con errores`,
             errorCount === 0 ? 'success' : 'warning');
-        
+
         closeImportModal();
         loadTransactions();
         updateCategorySelect();
@@ -3769,7 +3788,7 @@ function openPasteSummaryModal() {
     document.getElementById('parsed-summary-preview').style.display = 'none';
     document.getElementById('btn-process-summary').disabled = true;
     parsedSummaryData = null;
-    
+
     // Focus on textarea
     setTimeout(() => {
         document.getElementById('paste-summary-text').focus();
@@ -3790,10 +3809,10 @@ function parseAmountFromText(amountText) {
     if (!amountText) return 0;
     // Remove $ sign and spaces
     let cleaned = amountText.replace(/\$/g, '').replace(/\s/g, '').trim();
-    
+
     // Find the comma (decimal separator)
     const commaIndex = cleaned.lastIndexOf(',');
-    
+
     if (commaIndex !== -1) {
         // Split into integer and decimal parts
         const integerPart = cleaned.substring(0, commaIndex).replace(/\./g, ''); // Remove thousands separators
@@ -3804,14 +3823,14 @@ function parseAmountFromText(amountText) {
         // No comma found, just remove dots (thousands separators)
         cleaned = cleaned.replace(/\./g, '');
     }
-    
+
     return parseFloat(cleaned) || 0;
 }
 
 // Parse date from text (various formats)
 function parseDateFromText(dateText) {
     if (!dateText) return null;
-    
+
     // Try DD/MM/YYYY format
     const ddmmyyyy = dateText.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
     if (ddmmyyyy) {
@@ -3820,13 +3839,13 @@ function parseDateFromText(dateText) {
         const year = ddmmyyyy[3];
         return `${year}-${month}-${day}`;
     }
-    
+
     // Try YYYY-MM-DD format
     const yyyymmdd = dateText.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (yyyymmdd) {
         return dateText;
     }
-    
+
     return null;
 }
 
@@ -3835,7 +3854,7 @@ function parseSummaryText(text) {
     if (!text || text.trim().length === 0) {
         return null;
     }
-    
+
     const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
     const data = {
         date: null,
@@ -3857,7 +3876,7 @@ function parseSummaryText(text) {
             expiry: null
         }
     };
-    
+
     // Parse date
     for (const line of lines) {
         const dateMatch = line.match(/Fecha:\s*(.+)/i);
@@ -3866,7 +3885,7 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     // Parse client and DNI
     for (const line of lines) {
         const clientMatch = line.match(/Cliente:\s*(.+?)(?:\s*\(DNI\s*(\d+)\))?/i);
@@ -3878,7 +3897,7 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     // Parse total
     for (const line of lines) {
         const totalMatch = line.match(/Total\s+a\s+Pagar:\s*\$?([\d.,\s]+)/i);
@@ -3887,7 +3906,7 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     // Parse payment method
     for (const line of lines) {
         const paymentMatch = line.match(/Medio\s+de\s+Pago:\s*(.+?)(?:\s*\(Nro:\s*(\d+)\))?/i);
@@ -3899,7 +3918,7 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     // Parse items count
     for (const line of lines) {
         const itemsMatch = line.match(/Cantidad\s+de\s+Artículos:\s*(\d+)/i);
@@ -3908,21 +3927,21 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     // Parse products - try multiple strategies
     // Strategy 1: Look for "Lista de Productos:" section
     let inProductsSection = false;
     let productsStartIndex = -1;
-    
+
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
-        
+
         if (line.match(/Lista\s+de\s+Productos:/i)) {
             inProductsSection = true;
             productsStartIndex = i + 1;
             continue;
         }
-        
+
         if (inProductsSection) {
             // Stop at sections like "Descuento Total", "Desglose de Impuestos", etc.
             if (line.match(/Descuento\s+Total|Desglose\s+de\s+Impuestos|Comprobante\s+Electrónico|Resumen\s+de\s+Compra/i)) {
@@ -3931,42 +3950,42 @@ function parseSummaryText(text) {
             }
         }
     }
-    
+
     // Strategy 2: If no section found, try to detect products anywhere in the text
     // Look for lines that match product patterns
     const startIndex = productsStartIndex >= 0 ? productsStartIndex : 0;
-    
+
     for (let i = startIndex; i < lines.length; i++) {
         const line = lines[i];
-        
+
         // Skip header lines
         if (line.match(/Fecha:|Cliente:|Total|Medio\s+de\s+Pago|Cantidad\s+de\s+Artículos|Lista\s+de\s+Productos|Descuento\s+Total|Desglose\s+de\s+Impuestos|Comprobante\s+Electrónico|Resumen\s+de\s+Compra/i)) {
             continue;
         }
-        
+
         // Parse product line: "Product Name (x2) – $8.199,00 c/u" or "Product Name (x1) – $8.199,00"
         // Also handle: "Product Name (x2) – $8.199,00 c/u"
         // Try with dash or hyphen
         let productMatch = line.match(/^(.+?)\s*\(x(\d+)\)\s*[–\-]\s*\$?([\d.,\s]+)(?:\s*c\/u)?/);
-        
+
         if (!productMatch) {
             // Try without "c/u" at the end
             productMatch = line.match(/^(.+?)\s*\(x(\d+)\)\s*[–\-]\s*\$?([\d.,\s]+)/);
         }
-        
+
         if (productMatch) {
             const productName = productMatch[1].trim();
             const quantity = parseInt(productMatch[2]);
             const unitPrice = parseAmountFromText(productMatch[3]);
-            
+
             // Check for discount - can be in next line, previous line, or same line
             let discount = 0;
             let discountPercentage = 0;
-            
+
             // Strategy 1: Check next line for discount info
             if (i + 1 < lines.length) {
                 const nextLine = lines[i + 1].trim();
-                
+
                 // Pattern 1: "Descuento aplicado: 30% sobre cada unidad (-$2.459,70 c/u)"
                 const discountMatch = nextLine.match(/Descuento\s+aplicado:\s*(\d+)%\s+sobre\s+cada\s+unidad\s+\(-\$?([\d.,\s]+)\s*c\/u\)/i);
                 if (discountMatch) {
@@ -4001,7 +4020,7 @@ function parseSummaryText(text) {
                     }
                 }
             }
-            
+
             // Strategy 2: Check previous line (in case discount comes before product)
             if (discount === 0 && i > 0) {
                 const prevLine = lines[i - 1].trim();
@@ -4013,7 +4032,7 @@ function parseSummaryText(text) {
                     }
                 }
             }
-            
+
             // Strategy 3: Check if discount is mentioned in the product name or same line
             if (discount === 0 && line.match(/descuento|discount/i)) {
                 const inlineDiscountMatch = line.match(/\(-\$?([\d.,\s]+)\s*c\/u\)|Descuento[^:]*:\s*(\d+)%/i);
@@ -4029,7 +4048,7 @@ function parseSummaryText(text) {
                     }
                 }
             }
-            
+
             // Only add if it looks like a real product (has a price > 0)
             if (unitPrice > 0) {
                 data.products.push({
@@ -4047,7 +4066,7 @@ function parseSummaryText(text) {
             if (simpleMatch && !line.match(/Descuento|Impuesto|Comprobante|Resumen/i)) {
                 const productName = simpleMatch[1].trim();
                 const price = parseAmountFromText(simpleMatch[2]);
-                
+
                 // Only add if it looks like a real product
                 if (price > 0 && productName.length > 2) {
                     data.products.push({
@@ -4059,7 +4078,7 @@ function parseSummaryText(text) {
             }
         }
     }
-    
+
     // If we found products but no total, calculate it from products (with discounts)
     if (data.products.length > 0 && !data.total) {
         data.total = data.products.reduce((sum, p) => {
@@ -4067,7 +4086,7 @@ function parseSummaryText(text) {
             const subtotal = finalUnitPrice * (p.quantity || 1);
             return sum + subtotal;
         }, 0);
-        
+
         // Also calculate total discount from products if not already set
         if (data.totalDiscount === 0) {
             data.totalDiscount = data.products.reduce((sum, p) => {
@@ -4076,7 +4095,7 @@ function parseSummaryText(text) {
             }, 0);
         }
     }
-    
+
     // Debug: Log parsed data to help troubleshoot
     console.log('🔍 Parsed summary data:', {
         productsCount: data.products.length,
@@ -4091,7 +4110,7 @@ function parseSummaryText(text) {
         totalDiscount: data.totalDiscount,
         total: data.total
     });
-    
+
     // Parse discount
     for (const line of lines) {
         const discountMatch = line.match(/Descuento\s+Total\s+Aplicado:\s*\$?([\d.,\s]+)/i);
@@ -4099,14 +4118,14 @@ function parseSummaryText(text) {
             data.totalDiscount = parseAmountFromText(discountMatch[1]);
             break;
         }
-        
+
         // Also check for discount in product lines
         const productDiscountMatch = line.match(/Descuento\s+aplicado:\s*(\d+)%\s+sobre\s+cada\s+unidad\s+\(-\$?([\d.,\s]+)\s+c\/u\)/i);
         if (productDiscountMatch) {
             // This will be handled per product
         }
     }
-    
+
     // Parse taxes
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -4117,7 +4136,7 @@ function parseSummaryText(text) {
                 if (ivaMatch) {
                     data.taxes.iva = parseAmountFromText(ivaMatch[1]);
                 }
-                
+
                 const otrosMatch = lines[j].match(/Otros\s+Impuestos[^:]*:\s*\$?([\d.,\s]+)/i);
                 if (otrosMatch) {
                     data.taxes.otros = parseAmountFromText(otrosMatch[1]);
@@ -4126,7 +4145,7 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     // Parse receipt information
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -4137,12 +4156,12 @@ function parseSummaryText(text) {
                 if (caeMatch) {
                     data.receipt.cae = caeMatch[1];
                 }
-                
+
                 const numberMatch = lines[j].match(/Número\s+de\s+Comprobante:\s*(\d+)/i);
                 if (numberMatch) {
                     data.receipt.number = numberMatch[1];
                 }
-                
+
                 const expiryMatch = lines[j].match(/Vencimiento:\s*(.+)/i);
                 if (expiryMatch) {
                     data.receipt.expiry = expiryMatch[1].trim();
@@ -4151,7 +4170,7 @@ function parseSummaryText(text) {
             break;
         }
     }
-    
+
     return data;
 }
 
@@ -4161,16 +4180,16 @@ function previewParsedSummary() {
     const preview = document.getElementById('parsed-summary-preview');
     const previewContent = document.getElementById('parsed-summary-content');
     const processBtn = document.getElementById('btn-process-summary');
-    
+
     if (!text) {
         preview.style.display = 'none';
         processBtn.disabled = true;
         parsedSummaryData = null;
         return;
     }
-    
+
     const parsed = parseSummaryText(text);
-    
+
     // Validate: need at least products or total
     if (!parsed || (parsed.products.length === 0 && !parsed.total)) {
         preview.style.display = 'block';
@@ -4195,9 +4214,9 @@ function previewParsedSummary() {
         parsedSummaryData = null;
         return;
     }
-    
+
     parsedSummaryData = parsed;
-    
+
     let html = '<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">';
     html += `<div><strong>Fecha:</strong> ${parsed.date || 'No detectada'}</div>`;
     html += `<div><strong>Cliente:</strong> ${parsed.client || 'No detectado'}</div>`;
@@ -4210,7 +4229,7 @@ function previewParsedSummary() {
     html += `<div><strong>Descuento Total:</strong> $${parsed.totalDiscount.toFixed(2)}</div>`;
     html += `<div><strong>IVA:</strong> $${parsed.taxes.iva.toFixed(2)}</div>`;
     html += '</div>';
-    
+
     if (parsed.products.length > 0) {
         html += '<div style="margin-top: 1rem;"><strong>Productos:</strong><ul style="margin: 0.5rem 0; padding-left: 1.5rem; max-height: 150px; overflow-y: auto;">';
         parsed.products.slice(0, 10).forEach(p => {
@@ -4221,7 +4240,7 @@ function previewParsedSummary() {
         }
         html += '</ul></div>';
     }
-    
+
     previewContent.innerHTML = html;
     preview.style.display = 'block';
     processBtn.disabled = false;
@@ -4233,18 +4252,18 @@ function processPastedSummary() {
         showMessage('No hay datos para procesar', 'error');
         return;
     }
-    
+
     const parsed = parsedSummaryData;
-    
+
     // Fill form fields
     if (parsed.date) {
         document.getElementById('date').value = parsed.date;
     }
-    
+
     if (parsed.total) {
         document.getElementById('amount').value = parsed.total.toFixed(2);
     }
-    
+
     // Create description
     let description = 'Compra';
     if (parsed.client) {
@@ -4262,9 +4281,9 @@ function processPastedSummary() {
             description += ` ${parsed.paymentNumber}`;
         }
     }
-    
+
     document.getElementById('description').value = description;
-    
+
     // Try to detect or set category (default to first custom category or "Alimentos")
     const categorySelect = document.getElementById('category');
     const allCategories = getAllCategories();
@@ -4280,7 +4299,7 @@ function processPastedSummary() {
             }, 100);
         }
     }
-    
+
     // Store parsed details for when creating transaction
     window.parsedSummaryDetails = {
         client: parsed.client,
@@ -4293,10 +4312,10 @@ function processPastedSummary() {
         taxes: parsed.taxes,
         receipt: parsed.receipt
     };
-    
+
     // Close modal
     closePasteSummaryModal();
-    
+
     showMessage('Formulario rellenado automáticamente. Revisa los datos y guarda la transacción.', 'success');
 }
 
@@ -4318,3 +4337,415 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Config functions are initialized in the main DOMContentLoaded
+
+// =============================================
+// LIQUIDACIONES MODULE
+// =============================================
+
+let allLiquidaciones = [];
+let editingLiquidacionId = null;
+
+// Reason labels
+const reasonLabels = {
+    'renuncia': 'Renuncia',
+    'despido': 'Despido',
+    'terminacion_contrato': 'Terminación',
+    'mutuo_acuerdo': 'Mutuo Acuerdo'
+};
+
+// Status badge classes
+const statusClasses = {
+    'pendiente': 'status-pendiente',
+    'aprobada': 'status-aprobada',
+    'rechazada': 'status-rechazada',
+    'pagada': 'status-pagada'
+};
+
+// Load liquidaciones
+async function loadLiquidacionesData() {
+    try {
+        const statusFilter = document.getElementById('liquidaciones-status-filter')?.value || '';
+        let url = `${API_BASE_URL}/liquidaciones`;
+        if (statusFilter) {
+            url += `?status=${statusFilter}`;
+        }
+
+        const response = await fetch(url);
+        allLiquidaciones = await response.json();
+        displayLiquidacionesTable(allLiquidaciones);
+    } catch (error) {
+        console.error('Error loading liquidaciones:', error);
+        showMessage('Error al cargar las liquidaciones', 'error');
+    }
+}
+
+// Display liquidaciones in table
+function displayLiquidacionesTable(liquidaciones) {
+    const tbody = document.getElementById('liquidaciones-table-body');
+    if (!tbody) return;
+
+    if (liquidaciones.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty-state">
+                    <p>No hay liquidaciones registradas</p>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = liquidaciones.map(liq => {
+        const totalNeto = liq.calculations?.totalNeto || 0;
+        const statusClass = statusClasses[liq.status] || '';
+        const statusLabel = liq.status.charAt(0).toUpperCase() + liq.status.slice(1);
+        const reasonLabel = reasonLabels[liq.reason] || liq.reason;
+
+        return `
+        <tr>
+            <td><strong>${liq.employeeName}</strong></td>
+            <td>${liq.employeeDni}</td>
+            <td>${formatDate(liq.endDate)}</td>
+            <td>${reasonLabel}</td>
+            <td><strong>$${totalNeto.toFixed(2)}</strong></td>
+            <td><span class="liquidacion-status ${statusClass}">${statusLabel}</span></td>
+            <td>
+                <div class="actions-container">
+                    <button class="btn-action-icon btn-details" onclick="viewLiquidacionDetails(${liq.id})" title="Ver detalles">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </button>
+                    ${liq.status === 'pendiente' ? `
+                    <button class="btn-action-icon btn-edit" onclick="approveLiquidacion(${liq.id})" title="Aprobar" style="color: #28a745;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    </button>
+                    ` : ''}
+                    ${liq.status === 'aprobada' ? `
+                    <button class="btn-action-icon btn-edit" onclick="markLiquidacionPaid(${liq.id})" title="Marcar pagada" style="color: #17a2b8;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                    </button>
+                    ` : ''}
+                    <button class="btn-action-icon btn-delete" onclick="deleteLiquidacion(${liq.id})" title="Eliminar">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="3 6 5 6 21 6"></polyline>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `;
+    }).join('');
+}
+
+// Open liquidacion modal
+function openLiquidacionModal() {
+    editingLiquidacionId = null;
+    document.getElementById('liquidacion-modal-title').textContent = 'Nueva Liquidación';
+    document.getElementById('liquidacion-form').reset();
+    resetLiquidacionCalculations();
+    document.getElementById('liquidacion-modal').style.display = 'block';
+}
+
+// Close liquidacion modal
+function closeLiquidacionModal() {
+    document.getElementById('liquidacion-modal').style.display = 'none';
+    editingLiquidacionId = null;
+}
+
+// Close liquidacion details modal
+function closeLiquidacionDetailsModal() {
+    document.getElementById('liquidacion-details-modal').style.display = 'none';
+}
+
+// Reset calculations display
+function resetLiquidacionCalculations() {
+    document.getElementById('calc-dias').textContent = '0';
+    document.getElementById('calc-vacaciones').textContent = '$0.00';
+    document.getElementById('calc-aguinaldo').textContent = '$0.00';
+    document.getElementById('calc-indemnizacion').textContent = '$0.00';
+    document.getElementById('calc-bruto').textContent = '$0.00';
+    document.getElementById('calc-deducciones').textContent = '-$0.00';
+    document.getElementById('calc-neto').textContent = '$0.00';
+}
+
+// Calculate liquidacion (client-side preview)
+function calculateLiquidacionPreview() {
+    const salary = parseFloat(document.getElementById('liq-salary').value) || 0;
+    const startDate = new Date(document.getElementById('liq-start-date').value);
+    const endDate = new Date(document.getElementById('liq-end-date').value);
+    const reason = document.getElementById('liq-reason').value;
+
+    if (!salary || isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        resetLiquidacionCalculations();
+        return;
+    }
+
+    // Days worked
+    const diffTime = Math.abs(endDate.getTime() - startDate.getTime());
+    const diasTrabajados = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const aniosTrabajados = diasTrabajados / 365;
+
+    // Vacaciones proporcionales (14 días base por año)
+    const diasVacaciones = (diasTrabajados / 365) * 14;
+    const salarioDiario = salary / 30;
+    const vacaciones = diasVacaciones * salarioDiario;
+
+    // Aguinaldo proporcional
+    const aguinaldo = aniosTrabajados * salary;
+
+    // Indemnización (solo por despido)
+    let indemnizacion = 0;
+    if (reason === 'despido') {
+        const meses = Math.max(aniosTrabajados, 3);
+        indemnizacion = meses * salary;
+    }
+
+    const totalBruto = vacaciones + aguinaldo + indemnizacion;
+    const deducciones = totalBruto * 0.10;
+    const totalNeto = totalBruto - deducciones;
+
+    // Update display
+    document.getElementById('calc-dias').textContent = diasTrabajados;
+    document.getElementById('calc-vacaciones').textContent = `$${vacaciones.toFixed(2)}`;
+    document.getElementById('calc-aguinaldo').textContent = `$${aguinaldo.toFixed(2)}`;
+    document.getElementById('calc-indemnizacion').textContent = `$${indemnizacion.toFixed(2)}`;
+    document.getElementById('calc-bruto').textContent = `$${totalBruto.toFixed(2)}`;
+    document.getElementById('calc-deducciones').textContent = `-$${deducciones.toFixed(2)}`;
+    document.getElementById('calc-neto').textContent = `$${totalNeto.toFixed(2)}`;
+}
+
+// Create or update liquidacion
+async function saveLiquidacion() {
+    const formData = {
+        employeeName: document.getElementById('liq-employee-name').value,
+        employeeDni: document.getElementById('liq-employee-dni').value,
+        salary: parseFloat(document.getElementById('liq-salary').value),
+        startDate: document.getElementById('liq-start-date').value,
+        endDate: document.getElementById('liq-end-date').value,
+        reason: document.getElementById('liq-reason').value,
+        details: document.getElementById('liq-details').value
+    };
+
+    try {
+        let response;
+        if (editingLiquidacionId) {
+            response = await fetch(`${API_BASE_URL}/liquidaciones/${editingLiquidacionId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+        } else {
+            response = await fetch(`${API_BASE_URL}/liquidaciones`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+        }
+
+        if (response.ok) {
+            showMessage(editingLiquidacionId ? 'Liquidación actualizada' : 'Liquidación creada', 'success');
+            closeLiquidacionModal();
+            loadLiquidacionesData();
+        } else {
+            const error = await response.json();
+            showMessage(error.error || 'Error al guardar', 'error');
+        }
+    } catch (error) {
+        showMessage('Error de conexión', 'error');
+    }
+}
+
+// View liquidacion details
+async function viewLiquidacionDetails(id) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/liquidaciones/${id}`);
+        if (!response.ok) throw new Error('No encontrada');
+
+        const liq = await response.json();
+        const calc = liq.calculations || {};
+        const reasonLabel = reasonLabels[liq.reason] || liq.reason;
+
+        document.getElementById('liquidacion-details-content').innerHTML = `
+            <div style="display: grid; gap: 1rem;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+                    <div><strong>Empleado:</strong></div>
+                    <div>${liq.employeeName}</div>
+                    <div><strong>DNI:</strong></div>
+                    <div>${liq.employeeDni}</div>
+                    <div><strong>Salario:</strong></div>
+                    <div>$${liq.salary.toFixed(2)}</div>
+                    <div><strong>Fecha Ingreso:</strong></div>
+                    <div>${formatDate(liq.startDate)}</div>
+                    <div><strong>Fecha Retiro:</strong></div>
+                    <div>${formatDate(liq.endDate)}</div>
+                    <div><strong>Motivo:</strong></div>
+                    <div>${reasonLabel}</div>
+                    <div><strong>Estado:</strong></div>
+                    <div><span class="liquidacion-status ${statusClasses[liq.status]}">${liq.status}</span></div>
+                </div>
+                ${liq.details ? `<div><strong>Detalles:</strong><br>${liq.details}</div>` : ''}
+                <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px;">
+                    <h4 style="margin-bottom: 0.5rem;">Cálculos</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.9em;">
+                        <div>Días trabajados:</div>
+                        <div style="text-align: right;">${calc.diasTrabajados || 0}</div>
+                        <div>Vacaciones:</div>
+                        <div style="text-align: right;">$${(calc.vacacionesProporcionales || 0).toFixed(2)}</div>
+                        <div>Aguinaldo:</div>
+                        <div style="text-align: right;">$${(calc.aguinaldoProporcional || 0).toFixed(2)}</div>
+                        <div>Indemnización:</div>
+                        <div style="text-align: right;">$${(calc.indemnizacion || 0).toFixed(2)}</div>
+                        <div style="border-top: 1px solid #ddd; padding-top: 0.5rem;"><strong>Total Bruto:</strong></div>
+                        <div style="text-align: right; border-top: 1px solid #ddd; padding-top: 0.5rem;">$${(calc.totalBruto || 0).toFixed(2)}</div>
+                        <div>Deducciones:</div>
+                        <div style="text-align: right; color: #dc3545;">-$${(calc.deducciones || 0).toFixed(2)}</div>
+                        <div style="font-weight: 700;"><strong>Total Neto:</strong></div>
+                        <div style="text-align: right; font-weight: 700; color: #28a745; font-size: 1.2em;">$${(calc.totalNeto || 0).toFixed(2)}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        document.getElementById('liquidacion-details-modal').style.display = 'block';
+    } catch (error) {
+        showMessage('Error al cargar detalles', 'error');
+    }
+}
+
+// Approve liquidacion
+async function approveLiquidacion(id) {
+    if (!confirm('¿Aprobar esta liquidación?')) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/liquidaciones/${id}/approve`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+            showMessage('Liquidación aprobada', 'success');
+            loadLiquidacionesData();
+        } else {
+            showMessage('Error al aprobar', 'error');
+        }
+    } catch (error) {
+        showMessage('Error de conexión', 'error');
+    }
+}
+
+// Mark liquidacion as paid
+async function markLiquidacionPaid(id) {
+    if (!confirm('¿Marcar como pagada?')) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/liquidaciones/${id}/pay`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+
+        if (response.ok) {
+            showMessage('Liquidación marcada como pagada', 'success');
+            loadLiquidacionesData();
+        } else {
+            showMessage('Error al procesar', 'error');
+        }
+    } catch (error) {
+        showMessage('Error de conexión', 'error');
+    }
+}
+
+// Delete liquidacion
+async function deleteLiquidacion(id) {
+    if (!confirm('¿Eliminar esta liquidación?')) return;
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/liquidaciones/${id}`, {
+            method: 'DELETE'
+        });
+
+        if (response.ok) {
+            showMessage('Liquidación eliminada', 'success');
+            loadLiquidacionesData();
+        } else {
+            showMessage('Error al eliminar', 'error');
+        }
+    } catch (error) {
+        showMessage('Error de conexión', 'error');
+    }
+}
+
+// Setup liquidaciones event listeners
+function setupLiquidacionesListeners() {
+    // New liquidacion button
+    const newLiqBtn = document.getElementById('new-liquidacion-btn');
+    if (newLiqBtn) {
+        newLiqBtn.addEventListener('click', openLiquidacionModal);
+    }
+
+    // Status filter
+    const statusFilter = document.getElementById('liquidaciones-status-filter');
+    if (statusFilter) {
+        statusFilter.addEventListener('change', loadLiquidacionesData);
+    }
+
+    // Form submission
+    const form = document.getElementById('liquidacion-form');
+    if (form) {
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            saveLiquidacion();
+        });
+    }
+
+    // Auto-calculate on input change
+    ['liq-salary', 'liq-start-date', 'liq-end-date', 'liq-reason'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', calculateLiquidacionPreview);
+            el.addEventListener('input', calculateLiquidacionPreview);
+        }
+    });
+
+    // Search filter
+    const searchLiq = document.getElementById('search-liquidaciones');
+    if (searchLiq) {
+        searchLiq.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = allLiquidaciones.filter(l =>
+                l.employeeName.toLowerCase().includes(term) ||
+                l.employeeDni.toLowerCase().includes(term)
+            );
+            displayLiquidacionesTable(filtered);
+        });
+    }
+}
+
+// Override switchSection to load liquidaciones data
+const originalSwitchSection = window.switchSection || switchSection;
+window.switchSection = function (sectionName) {
+    originalSwitchSection(sectionName);
+    if (sectionName === 'liquidaciones') {
+        loadLiquidacionesData();
+    }
+};
+
+// Make functions global
+window.openLiquidacionModal = openLiquidacionModal;
+window.closeLiquidacionModal = closeLiquidacionModal;
+window.closeLiquidacionDetailsModal = closeLiquidacionDetailsModal;
+window.viewLiquidacionDetails = viewLiquidacionDetails;
+window.approveLiquidacion = approveLiquidacion;
+window.markLiquidacionPaid = markLiquidacionPaid;
+window.deleteLiquidacion = deleteLiquidacion;
+window.loadLiquidacionesData = loadLiquidacionesData;
+
+// Initialize on DOM ready
+document.addEventListener('DOMContentLoaded', setupLiquidacionesListeners);
