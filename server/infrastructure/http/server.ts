@@ -24,6 +24,10 @@ import { createReportRoutes } from './routes/reportRoutes';
 import { PostgresLiquidacionRepository } from '../database/PostgresLiquidacionRepository';
 import { createLiquidacionRoutes } from './routes/liquidacionRoutes';
 
+// Swaps
+import { PostgresSwapRepository } from '../database/PostgresSwapRepository';
+import { createSwapRoutes } from './routes/swapRoutes';
+
 // Cargar variables de entorno desde server/.env
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -74,10 +78,14 @@ const reportController = new ReportController(
 // Repositorio de Liquidaciones
 const liquidacionRepository = new PostgresLiquidacionRepository();
 
+// Repositorio de Swaps
+const swapRepository = new PostgresSwapRepository();
+
 // 4. Rutas (Adaptadores HTTP)
 app.use('/api/transactions', createTransactionRoutes(transactionController));
 app.use('/api/reports', createReportRoutes(reportController));
 app.use('/api/liquidaciones', createLiquidacionRoutes(liquidacionRepository));
+app.use('/api/swaps', createSwapRoutes(swapRepository));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -91,7 +99,8 @@ app.get('/health', (req, res) => {
 // Initialize database and start server
 Promise.all([
   PostgresTransactionRepository.initialize(),
-  PostgresLiquidacionRepository.initialize()
+  PostgresLiquidacionRepository.initialize(),
+  PostgresSwapRepository.initialize()
 ])
   .then(() => {
     app.listen(PORT, () => {
@@ -103,7 +112,7 @@ Promise.all([
       console.log('   Application: Casos de uso');
       console.log('   Ports: Interfaces (repositorios, generadores)');
       console.log('   Infrastructure: Adaptadores (PostgreSQL/Neon, HTTP, PDF, CSV)');
-      console.log('\n📋 Módulos: Transactions, Reports, Liquidaciones');
+      console.log('\n📋 Módulos: Transactions, Reports, Liquidaciones, Swaps');
     });
   })
   .catch((error) => {

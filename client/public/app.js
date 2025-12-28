@@ -1207,40 +1207,80 @@ function displayLiquidaciones(transactions) {
     }).join('');
 }
 
-// Swap functions - Storage
-function getSwaps() {
-    const swaps = localStorage.getItem('swaps');
-    return swaps ? JSON.parse(swaps) : [];
-}
+// Swap functions - API Storage
+let allSwapsData = [];
 
-function saveSwaps(swaps) {
-    localStorage.setItem('swaps', JSON.stringify(swaps));
-}
-
-function saveSwapToStorage(swap) {
-    const swaps = getSwaps();
-    swaps.unshift(swap); // Agregar al inicio
-    saveSwaps(swaps);
-}
-
-function updateSwapInStorage(id, updatedSwap) {
-    const swaps = getSwaps();
-    const index = swaps.findIndex(s => s.id === id);
-    if (index !== -1) {
-        swaps[index] = updatedSwap;
-        saveSwaps(swaps);
+async function getSwapsFromAPI() {
+    try {
+        const response = await fetch(`${API_BASE_URL}/swaps`);
+        if (response.ok) {
+            allSwapsData = await response.json();
+            return allSwapsData;
+        }
+        return [];
+    } catch (error) {
+        console.error('Error fetching swaps:', error);
+        return [];
     }
 }
 
-function deleteSwapFromStorage(id) {
-    const swaps = getSwaps();
-    const filtered = swaps.filter(s => s.id !== id);
-    saveSwaps(filtered);
+function getSwaps() {
+    return allSwapsData;
 }
 
-// Load Swap
-function loadSwap() {
-    let swaps = getSwaps();
+function saveSwaps(swaps) {
+    allSwapsData = swaps;
+}
+
+async function saveSwapToAPI(swapData) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/swaps`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(swapData)
+        });
+        if (response.ok) {
+            return await response.json();
+        }
+        throw new Error('Error al guardar swap');
+    } catch (error) {
+        console.error('Error saving swap:', error);
+        throw error;
+    }
+}
+
+async function updateSwapInAPI(id, swapData) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/swaps/${id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(swapData)
+        });
+        if (response.ok) {
+            return await response.json();
+        }
+        throw new Error('Error al actualizar swap');
+    } catch (error) {
+        console.error('Error updating swap:', error);
+        throw error;
+    }
+}
+
+async function deleteSwapFromAPI(id) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/swaps/${id}`, {
+            method: 'DELETE'
+        });
+        return response.ok;
+    } catch (error) {
+        console.error('Error deleting swap:', error);
+        return false;
+    }
+}
+
+// Load Swap (now async)
+async function loadSwap() {
+    let swaps = await getSwapsFromAPI();
 
     // Apply search filter
     const searchTerm = paginationState.swap.searchTerm;
@@ -1381,33 +1421,16 @@ async function saveSwap() {
 
     try {
         if (editingSwapId) {
-            // Actualizar swap existente
-            const swaps = getSwaps();
-            const existingSwap = swaps.find(s => s.id === editingSwapId);
+            // Actualizar swap existente via API
+            await updateSwapInAPI(editingSwapId, formData);
 
-            if (existingSwap) {
-                const updatedSwap = {
-                    ...existingSwap,
-                    ...formData,
-                    updatedAt: new Date().toISOString()
-                };
+            // Registrar en historial
+            registerAction('editar', previousSwapData, { ...formData, type: 'swap' });
 
-                updateSwapInStorage(editingSwapId, updatedSwap);
-
-                // Registrar en historial
-                registerAction('editar', previousSwapData, updatedSwap);
-
-                showSwapMessage('Swap actualizado correctamente', 'success');
-            }
+            showSwapMessage('Swap actualizado correctamente', 'success');
         } else {
-            // Crear nuevo swap
-            const newSwap = {
-                id: Date.now(),
-                ...formData,
-                createdAt: new Date().toISOString()
-            };
-
-            saveSwapToStorage(newSwap);
+            // Crear nuevo swap via API
+            const newSwap = await saveSwapToAPI(formData);
 
             // Registrar en historial
             registerAction('crear', null, { ...newSwap, type: 'swap' });
@@ -1459,7 +1482,7 @@ function editSwap(id) {
 }
 
 // Delete Swap
-function deleteSwap(id) {
+async function deleteSwap(id) {
     if (!confirm('¿Está seguro de eliminar este swap?')) {
         return;
     }
@@ -1467,13 +1490,20 @@ function deleteSwap(id) {
     const swaps = getSwaps();
     const swap = swaps.find(s => s.id === id);
 
-    if (swap) {
-        // Registrar eliminación en historial
-        registerAction('eliminar', { ...swap, type: 'swap' }, null);
-
-        deleteSwapFromStorage(id);
-        showSwapMessage('Swap eliminado correctamente', 'success');
-        loadSwap();
+    try {
+        const deleted = await deleteSwapFromAPI(id);
+        if (deleted) {
+            // Registrar eliminación en historial
+            if (swap) {
+                registerAction('eliminar', { ...swap, type: 'swap' }, null);
+            }
+            showSwapMessage('Swap eliminado correctamente', 'success');
+            loadSwap();
+        } else {
+            showSwapMessage('Error al eliminar el swap', 'error');
+        }
+    } catch (error) {
+        showSwapMessage('Error al eliminar el swap', 'error');
     }
 }
 
