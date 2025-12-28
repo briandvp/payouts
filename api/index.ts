@@ -20,6 +20,14 @@ import { ReportController } from '../server/infrastructure/http/controllers/Repo
 import { createTransactionRoutes } from '../server/infrastructure/http/routes/transactionRoutes';
 import { createReportRoutes } from '../server/infrastructure/http/routes/reportRoutes';
 
+// Liquidaciones
+import { PostgresLiquidacionRepository } from '../server/infrastructure/database/PostgresLiquidacionRepository';
+import { createLiquidacionRoutes } from '../server/infrastructure/http/routes/liquidacionRoutes';
+
+// Swaps
+import { PostgresSwapRepository } from '../server/infrastructure/database/PostgresSwapRepository';
+import { createSwapRoutes } from '../server/infrastructure/http/routes/swapRoutes';
+
 // Cargar variables de entorno (solo en desarrollo local)
 // En Vercel, las variables de entorno se configuran en el dashboard:
 // 1. Ve a tu proyecto en Vercel
@@ -47,6 +55,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // Dependency Injection - Arquitectura Hexagonal
 const transactionRepository = new PostgresTransactionRepository();
+const liquidacionRepository = new PostgresLiquidacionRepository();
+const swapRepository = new PostgresSwapRepository();
 
 // Casos de Uso
 const createTransactionUseCase = new CreateTransactionUseCase(transactionRepository);
@@ -74,6 +84,8 @@ const reportController = new ReportController(
 // El rewrite /api/(.*) -> /api/index.ts pasa solo la parte después de /api/
 app.use('/transactions', createTransactionRoutes(transactionController) as any);
 app.use('/reports', createReportRoutes(reportController) as any);
+app.use('/liquidaciones', createLiquidacionRoutes(liquidacionRepository) as any);
+app.use('/swaps', createSwapRoutes(swapRepository) as any);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {
@@ -90,9 +102,13 @@ let dbInitialized = false;
 async function initializeDatabase() {
   if (!dbInitialized) {
     try {
-      await PostgresTransactionRepository.initialize();
+      await Promise.all([
+        PostgresTransactionRepository.initialize(),
+        PostgresLiquidacionRepository.initialize(),
+        PostgresSwapRepository.initialize()
+      ]);
       dbInitialized = true;
-      console.log('✅ Base de datos inicializada');
+      console.log('✅ Base de datos inicializada (transactions, liquidaciones, swaps)');
     } catch (error) {
       console.error('❌ Error al inicializar la base de datos:', error);
       // No lanzar error para que la función pueda seguir funcionando
@@ -105,12 +121,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
     // Inicializar DB en la primera llamada
     await initializeDatabase();
-    
+
     // Vercel rewrite /api/(.*) -> /api/index.ts
     // La URL que llega puede ser /api/transactions o /transactions dependiendo de cómo Vercel lo maneje
     // Usamos req.url que contiene la ruta completa de la request original
     const originalUrl = req.url || '/';
-    
+
     // Extraer la parte después de /api/ si existe
     // Si la URL es /api/transactions, necesitamos /transactions
     // Si la URL es /transactions, la dejamos así
@@ -120,15 +136,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } else if (originalUrl.startsWith('/api')) {
       urlToUse = originalUrl.substring(4); // Remover '/api'
     }
-    
+
     // Asegurarse de que empiece con /
     if (!urlToUse.startsWith('/')) {
       urlToUse = '/' + urlToUse;
     }
-    
+
     // Log para debugging
     console.log(`[Vercel Handler] Method: ${req.method}, Original URL: ${originalUrl}, Adjusted URL: ${urlToUse}`);
-    
+
     // Crear una request modificada para Express
     const expressReq = {
       ...req,
@@ -138,7 +154,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       baseUrl: '',
       route: undefined
     } as any;
-    
+
     // Pasar la request a Express
     return new Promise<void>((resolve, reject) => {
       app(expressReq, res as any, (err?: any) => {
@@ -146,7 +162,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           console.error('[Vercel Handler] Express error:', err);
           // Si Express no manejó la request, responder con 404
           if (!res.headersSent) {
-            res.status(404).json({ 
+            res.status(404).json({
               error: 'Route not found',
               method: req.method,
               path: urlToUse,
@@ -158,7 +174,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           // Si Express no respondió, responder con 404
           if (!res.headersSent) {
             console.warn(`[Vercel Handler] No response sent for ${req.method} ${urlToUse}`);
-            res.status(404).json({ 
+            res.status(404).json({
               error: 'Route not found',
               method: req.method,
               path: urlToUse,
@@ -172,7 +188,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   } catch (error) {
     console.error('[Vercel Handler] Unhandled error:', error);
     if (!res.headersSent) {
-      res.status(500).json({ 
+      res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : 'Unknown error'
       });
