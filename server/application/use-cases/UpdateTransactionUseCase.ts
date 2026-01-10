@@ -6,10 +6,11 @@ import { ITransactionRepository } from '../../ports/repositories/ITransactionRep
  * Actualiza una transacción existente
  */
 export class UpdateTransactionUseCase {
-  constructor(private transactionRepository: ITransactionRepository) {}
+  constructor(private transactionRepository: ITransactionRepository) { }
 
   async execute(
     id: number,
+    userId: string,
     input: {
       amount?: number;
       description?: string;
@@ -19,8 +20,8 @@ export class UpdateTransactionUseCase {
       details?: any;
     }
   ): Promise<Transaction | null> {
-    const existing = await this.transactionRepository.findById(id);
-    
+    const existing = await this.transactionRepository.findById(id, userId);
+
     if (!existing) {
       return null;
     }
@@ -28,6 +29,7 @@ export class UpdateTransactionUseCase {
     // Crear nueva entidad con los datos actualizados
     const updated = Transaction.create({
       id: existing.id,
+      userId: existing.userId,
       amount: input.amount ?? existing.amount,
       description: input.description ?? existing.description,
       category: input.category ?? existing.category,
@@ -37,7 +39,7 @@ export class UpdateTransactionUseCase {
       createdAt: existing.createdAt
     });
 
-    return await this.transactionRepository.update(id, updated);
+    return await this.transactionRepository.update(id, updated, userId);
   }
 }
 

@@ -14,10 +14,24 @@ export class ReportController {
   constructor(
     private transactionRepository: ITransactionRepository,
     private getStatsUseCase: GetMonthlyStatsUseCase
-  ) {}
+  ) { }
+
+  /**
+   * Extrae el userId del header de la petición
+   * @param req Express Request
+   * @returns userId string (default: 'default_user' si no se proporciona)
+   */
+  private getUserId(req: Request): string {
+    const userId = req.headers['x-user-id'];
+    if (typeof userId === 'string' && userId.trim()) {
+      return userId.trim();
+    }
+    return 'default_user';
+  }
 
   async generate(req: Request, res: Response): Promise<void> {
     try {
+      const userId = this.getUserId(req);
       const year = parseInt(req.params.year);
       const month = parseInt(req.params.month);
       const format = req.params.format.toLowerCase() as 'csv' | 'pdf';
@@ -39,8 +53,8 @@ export class ReportController {
         reportGenerator
       );
 
-      const filepath = await generateReportUseCase.execute(year, month, format);
-      
+      const filepath = await generateReportUseCase.execute(year, month, userId, format);
+
       // Verificar que el archivo existe antes de intentar descargarlo
       if (!fs.existsSync(filepath)) {
         res.status(500).json({ error: 'El archivo del reporte no se pudo generar' });
@@ -75,7 +89,7 @@ export class ReportController {
       });
     } catch (error: any) {
       console.error('Error en generate:', error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: error.message || 'Error desconocido al generar el reporte',
         details: process.env.NODE_ENV === 'development' ? error.stack : undefined
       });
@@ -84,6 +98,7 @@ export class ReportController {
 
   async getStats(req: Request, res: Response): Promise<void> {
     try {
+      const userId = this.getUserId(req);
       const year = parseInt(req.params.year);
       const month = parseInt(req.params.month);
 
@@ -92,7 +107,7 @@ export class ReportController {
         return;
       }
 
-      const stats = await this.getStatsUseCase.execute(year, month);
+      const stats = await this.getStatsUseCase.execute(year, month, userId);
       res.json(stats);
     } catch (error: any) {
       res.status(500).json({ error: error.message || 'Error al obtener estadísticas' });
@@ -102,7 +117,7 @@ export class ReportController {
   async list(req: Request, res: Response): Promise<void> {
     try {
       const reportsDir = path.join(process.cwd(), 'reports');
-      
+
       if (!fs.existsSync(reportsDir)) {
         res.json([]);
         return;

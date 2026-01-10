@@ -6,10 +6,10 @@ import { ITransactionRepository } from '../../ports/repositories/ITransactionRep
  * Obtiene una transacción por ID
  */
 export class GetTransactionUseCase {
-  constructor(private transactionRepository: ITransactionRepository) {}
+  constructor(private transactionRepository: ITransactionRepository) { }
 
-  async execute(id: number): Promise<Transaction | null> {
-    return await this.transactionRepository.findById(id);
+  async execute(id: number, userId: string): Promise<Transaction | null> {
+    return await this.transactionRepository.findById(id, userId);
   }
 }
 

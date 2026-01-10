@@ -6,6 +6,7 @@
 export class Transaction {
   constructor(
     public readonly id: number | undefined,
+    public readonly userId: string,
     public readonly amount: number,
     public readonly description: string,
     public readonly category: string,
@@ -18,6 +19,10 @@ export class Transaction {
   }
 
   private validate(): void {
+    if (!this.userId) {
+      throw new Error('El ID de usuario es requerido');
+    }
+
     if (this.amount <= 0) {
       throw new Error('El monto debe ser mayor a cero');
     }
@@ -58,8 +63,8 @@ export class Transaction {
    * Calcula si la transacción es del mes especificado
    */
   isInMonth(year: number, month: number): boolean {
-    return this.date.getFullYear() === year && 
-           this.date.getMonth() + 1 === month;
+    return this.date.getFullYear() === year &&
+      this.date.getMonth() + 1 === month;
   }
 
   /**
@@ -67,6 +72,7 @@ export class Transaction {
    */
   static create(data: {
     id?: number;
+    userId: string;
     amount: number;
     description: string;
     category: string;
@@ -76,12 +82,13 @@ export class Transaction {
     createdAt?: string | Date;
   }): Transaction {
     const date = typeof data.date === 'string' ? new Date(data.date) : data.date;
-    const createdAt = data.createdAt 
+    const createdAt = data.createdAt
       ? (typeof data.createdAt === 'string' ? new Date(data.createdAt) : data.createdAt)
       : undefined;
 
     return new Transaction(
       data.id,
+      data.userId,
       data.amount,
       data.description,
       data.category,
@@ -97,6 +104,7 @@ export class Transaction {
    */
   toPlainObject(): {
     id?: number;
+    userId: string;
     amount: number;
     description: string;
     category: string;
@@ -109,6 +117,7 @@ export class Transaction {
   } {
     return {
       id: this.id,
+      userId: this.userId,
       amount: this.amount,
       description: this.description,
       category: this.category,

@@ -10,6 +10,18 @@ const getApiUrl = () => {
 
 const API_BASE_URL = getApiUrl();
 
+// Helper para headers de autenticación
+const getAuthHeaders = () => {
+    const headers = {
+        'Content-Type': 'application/json'
+    };
+    const userEmail = localStorage.getItem('userEmail');
+    if (userEmail) {
+        headers['X-User-Id'] = userEmail;
+    }
+    return headers;
+};
+
 // State
 let currentMonth = new Date().getMonth() + 1;
 let currentYear = new Date().getFullYear();
@@ -751,7 +763,9 @@ window.saveConfig = saveConfig;
 // Load all transactions
 async function loadTransactions() {
     try {
-        const response = await fetch(`${API_BASE_URL}/transactions`);
+        const response = await fetch(`${API_BASE_URL}/transactions`, {
+            headers: getAuthHeaders()
+        });
         allTransactions = await response.json();
 
         // Sincronizar transacciones existentes con el historial
@@ -934,7 +948,9 @@ function updateMonthlySummary(transactions) {
 // Edit transaction
 async function editTransaction(id) {
     try {
-        const response = await fetch(`${API_BASE_URL}/transactions/${id}`);
+        const response = await fetch(`${API_BASE_URL}/transactions/${id}`, {
+            headers: getAuthHeaders()
+        });
         if (!response.ok) {
             showMessage('Error al cargar la transacción', 'error');
             return;
@@ -1009,18 +1025,14 @@ async function createTransaction() {
             // Actualizar transacción existente
             response = await fetch(`${API_BASE_URL}/transactions/${editingTransactionId}`, {
                 method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: getAuthHeaders(),
                 body: JSON.stringify(formData)
             });
         } else {
             // Crear nueva transacción
             response = await fetch(`${API_BASE_URL}/transactions`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
+                headers: getAuthHeaders(),
                 body: JSON.stringify(formData)
             });
         }
@@ -1077,14 +1089,17 @@ async function deleteTransaction(id) {
 
     try {
         // Obtener datos de la transacción antes de eliminarla
-        const getResponse = await fetch(`${API_BASE_URL}/transactions/${id}`);
+        const getResponse = await fetch(`${API_BASE_URL}/transactions/${id}`, {
+            headers: getAuthHeaders()
+        });
         let transactionData = null;
         if (getResponse.ok) {
             transactionData = await getResponse.json();
         }
 
         const response = await fetch(`${API_BASE_URL}/transactions/${id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: getAuthHeaders()
         });
 
         if (response.ok) {
@@ -1121,12 +1136,21 @@ async function exportReport(format, year = null, month = null) {
         const reportMonth = month || currentMonth;
         const url = `${API_BASE_URL}/reports/generate/${reportYear}/${reportMonth}/${format}`;
 
+        const response = await fetch(url, {
+            headers: getAuthHeaders()
+        });
+
+        if (!response.ok) throw new Error('Error generando reporte');
+
+        const blob = await response.blob();
+        const downloadUrl = window.URL.createObjectURL(blob);
         const link = document.createElement('a');
-        link.href = url;
+        link.href = downloadUrl;
         link.download = `reporte-${reportMonth}-${reportYear}.${format}`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        window.URL.revokeObjectURL(downloadUrl);
 
         showMessage(`Reporte ${format.toUpperCase()} generado correctamente`, 'success');
     } catch (error) {
@@ -1140,7 +1164,9 @@ async function loadLiquidaciones() {
         const month = parseInt(document.getElementById('liquidaciones-month').value);
         const year = parseInt(document.getElementById('liquidaciones-year').value);
 
-        const response = await fetch(`${API_BASE_URL}/transactions`);
+        const response = await fetch(`${API_BASE_URL}/transactions`, {
+            headers: getAuthHeaders()
+        });
         const transactions = await response.json();
 
         let filtered = transactions.filter(t => {
@@ -1212,7 +1238,9 @@ let allSwapsData = [];
 
 async function getSwapsFromAPI() {
     try {
-        const response = await fetch(`${API_BASE_URL}/swaps`);
+        const response = await fetch(`${API_BASE_URL}/swaps`, {
+            headers: getAuthHeaders()
+        });
         if (response.ok) {
             allSwapsData = await response.json();
             return allSwapsData;
@@ -1236,7 +1264,7 @@ async function saveSwapToAPI(swapData) {
     try {
         const response = await fetch(`${API_BASE_URL}/swaps`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getAuthHeaders(),
             body: JSON.stringify(swapData)
         });
         if (response.ok) {
@@ -1253,7 +1281,7 @@ async function updateSwapInAPI(id, swapData) {
     try {
         const response = await fetch(`${API_BASE_URL}/swaps/${id}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: getAuthHeaders(),
             body: JSON.stringify(swapData)
         });
         if (response.ok) {
@@ -1269,7 +1297,8 @@ async function updateSwapInAPI(id, swapData) {
 async function deleteSwapFromAPI(id) {
     try {
         const response = await fetch(`${API_BASE_URL}/swaps/${id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: getAuthHeaders()
         });
         return response.ok;
     } catch (error) {

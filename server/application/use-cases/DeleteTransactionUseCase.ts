@@ -5,10 +5,10 @@ import { ITransactionRepository } from '../../ports/repositories/ITransactionRep
  * Elimina una transacción
  */
 export class DeleteTransactionUseCase {
-  constructor(private transactionRepository: ITransactionRepository) {}
+  constructor(private transactionRepository: ITransactionRepository) { }
 
-  async execute(id: number): Promise<boolean> {
-    return await this.transactionRepository.delete(id);
+  async execute(id: number, userId: string): Promise<boolean> {
+    return await this.transactionRepository.delete(id, userId);
   }
 }
 

@@ -7,11 +7,13 @@ import { ITransactionRepository } from '../../ports/repositories/ITransactionRep
  */
 interface TransactionRow {
   id: number;
+  user_id: string;
   amount: string | number;
   description: string;
   category: string;
   date: string;
   discount_percentage?: string | number;
+  details?: any;
   created_at?: string | Date;
 }
 
@@ -26,7 +28,7 @@ export class PostgresTransactionRepository implements ITransactionRepository {
   constructor() {
     // Obtener la cadena de conexión de las variables de entorno
     const connectionString = process.env.DATABASE_URL;
-    
+
     if (!connectionString) {
       throw new Error('DATABASE_URL no está configurada. Configura la variable de entorno con tu cadena de conexión de Neon.');
     }
@@ -37,14 +39,15 @@ export class PostgresTransactionRepository implements ITransactionRepository {
     });
   }
 
-  async save(transaction: Transaction): Promise<Transaction> {
+  async save(transaction: Transaction, userId: string): Promise<Transaction> {
     const sql = `
-      INSERT INTO transactions (amount, description, category, date, discount_percentage, details)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO transactions (user_id, amount, description, category, date, discount_percentage, details)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
       RETURNING *
     `;
 
     const result = await this.pool.query(sql, [
+      userId,
       transaction.amount,
       transaction.description,
       transaction.category,
@@ -56,42 +59,42 @@ export class PostgresTransactionRepository implements ITransactionRepository {
     return this.mapToEntity(result.rows[0]);
   }
 
-  async findById(id: number): Promise<Transaction | null> {
-    const sql = 'SELECT * FROM transactions WHERE id = $1';
-    const result = await this.pool.query(sql, [id]);
-    
+  async findById(id: number, userId: string): Promise<Transaction | null> {
+    const sql = 'SELECT * FROM transactions WHERE id = $1 AND user_id = $2';
+    const result = await this.pool.query(sql, [id, userId]);
+
     return result.rows.length > 0 ? this.mapToEntity(result.rows[0]) : null;
   }
 
-  async findAll(): Promise<Transaction[]> {
-    const sql = 'SELECT * FROM transactions ORDER BY date DESC, created_at DESC';
-    const result = await this.pool.query<TransactionRow>(sql);
-    
+  async findAll(userId: string): Promise<Transaction[]> {
+    const sql = 'SELECT * FROM transactions WHERE user_id = $1 ORDER BY date DESC, created_at DESC';
+    const result = await this.pool.query<TransactionRow>(sql, [userId]);
+
     return result.rows.map((row: TransactionRow) => this.mapToEntity(row));
   }
 
-  async findByDateRange(startDate: Date, endDate: Date): Promise<Transaction[]> {
+  async findByDateRange(startDate: Date, endDate: Date, userId: string): Promise<Transaction[]> {
     const sql = `
       SELECT * FROM transactions 
-      WHERE date >= $1 AND date <= $2
+      WHERE user_id = $1 AND date >= $2 AND date <= $3
       ORDER BY date DESC, created_at DESC
     `;
-    
+
     const start = startDate.toISOString().split('T')[0];
     const end = endDate.toISOString().split('T')[0];
-    
-    const result = await this.pool.query<TransactionRow>(sql, [start, end]);
+
+    const result = await this.pool.query<TransactionRow>(sql, [userId, start, end]);
     return result.rows.map((row: TransactionRow) => this.mapToEntity(row));
   }
 
-  async findByMonth(year: number, month: number): Promise<Transaction[]> {
+  async findByMonth(year: number, month: number, userId: string): Promise<Transaction[]> {
     const startDate = new Date(year, month - 1, 1);
     const endDate = new Date(year, month, 0);
-    return this.findByDateRange(startDate, endDate);
+    return this.findByDateRange(startDate, endDate, userId);
   }
 
-  async update(id: number, transaction: Partial<Transaction>): Promise<Transaction | null> {
-    const existing = await this.findById(id);
+  async update(id: number, transaction: Partial<Transaction>, userId: string): Promise<Transaction | null> {
+    const existing = await this.findById(id, userId);
     if (!existing) {
       return null;
     }
@@ -130,15 +133,16 @@ export class PostgresTransactionRepository implements ITransactionRepository {
     }
 
     values.push(id);
-    const sql = `UPDATE transactions SET ${updates.join(', ')} WHERE id = $${paramIndex} RETURNING *`;
-    
+    values.push(userId);
+    const sql = `UPDATE transactions SET ${updates.join(', ')} WHERE id = $${paramIndex++} AND user_id = $${paramIndex} RETURNING *`;
+
     const result = await this.pool.query(sql, values);
     return result.rows.length > 0 ? this.mapToEntity(result.rows[0]) : null;
   }
 
-  async delete(id: number): Promise<boolean> {
-    const sql = 'DELETE FROM transactions WHERE id = $1';
-    const result = await this.pool.query(sql, [id]);
+  async delete(id: number, userId: string): Promise<boolean> {
+    const sql = 'DELETE FROM transactions WHERE id = $1 AND user_id = $2';
+    const result = await this.pool.query(sql, [id, userId]);
     return (result.rowCount ?? 0) > 0;
   }
 
@@ -154,14 +158,15 @@ export class PostgresTransactionRepository implements ITransactionRepository {
         console.warn('Error parsing transaction details:', e);
       }
     }
-    
+
     return Transaction.create({
       id: data.id,
+      userId: data.user_id,
       amount: typeof data.amount === 'string' ? parseFloat(data.amount) : data.amount,
       description: data.description,
       category: data.category,
       date: data.date,
-      discountPercentage: data.discount_percentage 
+      discountPercentage: data.discount_percentage
         ? (typeof data.discount_percentage === 'string' ? parseFloat(data.discount_percentage) : data.discount_percentage)
         : 0,
       details: details,
@@ -174,7 +179,7 @@ export class PostgresTransactionRepository implements ITransactionRepository {
    */
   static async initialize(): Promise<void> {
     const connectionString = process.env.DATABASE_URL;
-    
+
     if (!connectionString) {
       throw new Error('DATABASE_URL no está configurada');
     }
@@ -185,9 +190,11 @@ export class PostgresTransactionRepository implements ITransactionRepository {
     });
 
     try {
+      // Crear tabla de transacciones con user_id
       await pool.query(`
         CREATE TABLE IF NOT EXISTS transactions (
           id SERIAL PRIMARY KEY,
+          user_id VARCHAR(255) NOT NULL DEFAULT 'default_user',
           amount DECIMAL(10, 2) NOT NULL,
           description TEXT NOT NULL,
           category TEXT NOT NULL,
@@ -197,18 +204,29 @@ export class PostgresTransactionRepository implements ITransactionRepository {
           created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )
       `);
-      
+
+      // Agregar columna user_id si no existe (para bases de datos existentes)
+      await pool.query(`
+        ALTER TABLE transactions 
+        ADD COLUMN IF NOT EXISTS user_id VARCHAR(255) NOT NULL DEFAULT 'default_user'
+      `);
+
       // Agregar columnas si no existen (para bases de datos existentes)
       await pool.query(`
         ALTER TABLE transactions 
         ADD COLUMN IF NOT EXISTS discount_percentage DECIMAL(5, 2) DEFAULT 0
       `);
-      
+
       await pool.query(`
         ALTER TABLE transactions 
         ADD COLUMN IF NOT EXISTS details JSONB
       `);
-      
+
+      // Crear índice para búsquedas por usuario
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_transactions_user_id ON transactions(user_id)
+      `);
+
       console.log('✅ Base de datos PostgreSQL (Neon) inicializada correctamente');
     } catch (error) {
       console.error('❌ Error al inicializar la base de datos:', error);
@@ -225,4 +243,3 @@ export class PostgresTransactionRepository implements ITransactionRepository {
     await this.pool.end();
   }
 }
-

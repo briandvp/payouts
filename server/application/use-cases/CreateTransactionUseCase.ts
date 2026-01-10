@@ -7,9 +7,10 @@ import { ITransactionRepository } from '../../ports/repositories/ITransactionRep
  * No depende de detalles de implementación (base de datos, HTTP, etc.)
  */
 export class CreateTransactionUseCase {
-  constructor(private transactionRepository: ITransactionRepository) {}
+  constructor(private transactionRepository: ITransactionRepository) { }
 
   async execute(input: {
+    userId: string;
     amount: number;
     description: string;
     category: string;
@@ -19,6 +20,7 @@ export class CreateTransactionUseCase {
   }): Promise<Transaction> {
     // Crear la entidad de dominio (valida reglas de negocio)
     const transaction = Transaction.create({
+      userId: input.userId,
       amount: input.amount,
       description: input.description,
       category: input.category,
@@ -28,7 +30,7 @@ export class CreateTransactionUseCase {
     });
 
     // Persistir usando el repositorio (puerto)
-    return await this.transactionRepository.save(transaction);
+    return await this.transactionRepository.save(transaction, input.userId);
   }
 }
 
