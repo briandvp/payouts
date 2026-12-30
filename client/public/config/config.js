@@ -6,6 +6,8 @@ window.configState = {
     currentTab: 'cuenta',
     securityLevel: 'moderada', // baja, moderada, alta
     twoFactorEnabled: false,
+    twoFactorEnabledAt: null,
+    backupCodesRemaining: 0,
     email: '',
     hasPassword: true,
     hasTransactionPin: false
@@ -110,12 +112,16 @@ function loadUserData() {
     console.log('[LOAD USER DATA] Nombre guardado:', savedName);
     console.log('[LOAD USER DATA] Teléfono guardado:', savedPhone);
     
+    const twoFactorCacheKey = `2fa_enabled_${finalEmail.toLowerCase()}`;
+    const cachedTwoFactor =
+        localStorage.getItem(twoFactorCacheKey) ?? localStorage.getItem('2fa_enabled');
+
     const userData = {
         email: finalEmail, // Usar el email actualizado si existe
         name: savedName || userInfo.name,
         userId: userInfo.userId,
         phone: savedPhone || userInfo.phone,
-        twoFactorEnabled: localStorage.getItem('2fa_enabled') === 'true',
+        twoFactorEnabled: cachedTwoFactor === 'true',
         hasPassword: true,
         hasTransactionPin: localStorage.getItem('transaction_pin_set') === 'true'
     };
@@ -144,6 +150,11 @@ function loadUserData() {
     updateUserInfo(userData);
     updateSecuritySettings();
     updateNavbarUserInfo(userData);
+
+    // Sincronizar estado real de 2FA con el backend
+    if (window.securityModule && typeof window.securityModule.syncTwoFactorStatus === 'function') {
+        window.securityModule.syncTwoFactorStatus();
+    }
     
     console.log('[LOAD USER DATA] ✅ Datos del usuario cargados correctamente');
 }
@@ -162,11 +173,13 @@ function updateNavbarUserInfo(userData) {
 // Actualizar información del usuario en la UI
 function updateUserInfo(userData) {
     const emailField = document.getElementById('config-email-display');
+    const emailFieldSecurity = document.getElementById('config-email-display-security');
     const nameField = document.getElementById('config-name-display');
     const userIdField = document.getElementById('config-user-id-display');
     const phoneField = document.getElementById('config-phone-display');
     
     if (emailField) emailField.textContent = userData.email;
+    if (emailFieldSecurity) emailFieldSecurity.value = userData.email.toUpperCase();
     if (nameField) nameField.textContent = userData.name;
     if (userIdField) userIdField.textContent = userData.userId;
     if (phoneField) phoneField.textContent = userData.phone;
@@ -265,6 +278,9 @@ function loadAccountData() {
 function loadSecurityData() {
     updateSecuritySettings();
     updateSecurityLevel();
+    if (window.securityModule && typeof window.securityModule.syncTwoFactorStatus === 'function') {
+        window.securityModule.syncTwoFactorStatus();
+    }
 }
 
 // Cargar datos de notificaciones
@@ -277,18 +293,50 @@ function updateSecuritySettings() {
     // 2FA
     const twoFactorStatus = document.getElementById('two-factor-status');
     const twoFactorButton = document.getElementById('two-factor-toggle');
+    const twoFactorDetails = document.getElementById('two-factor-active-details');
+    const twoFactorEnabledDate = document.getElementById('two-factor-enabled-date');
+    const twoFactorBackupCount = document.getElementById('two-factor-backup-count');
+    const twoFactorVerifyBtn = document.getElementById('two-factor-verify-btn');
+    const twoFactorBackupBtn = document.getElementById('two-factor-backup-btn');
     
     if (twoFactorStatus && twoFactorButton) {
         if (window.configState.twoFactorEnabled) {
-            twoFactorStatus.textContent = 'TOKEN 2FA ACTIVADO';
+            twoFactorStatus.innerHTML = '<span class="security-status-icon">✅</span> TOKEN 2FA ACTIVADO';
             twoFactorStatus.className = 'security-status active';
-            twoFactorButton.textContent = 'Desactivar';
+            twoFactorButton.textContent = 'Desactivar 2FA';
             twoFactorButton.className = 'btn-security btn-danger';
+
+            if (twoFactorDetails) twoFactorDetails.style.display = 'flex';
+            if (twoFactorVerifyBtn) twoFactorVerifyBtn.style.display = 'inline-block';
+            if (twoFactorBackupBtn) twoFactorBackupBtn.style.display = 'inline-block';
+
+            if (twoFactorEnabledDate) {
+                if (window.configState.twoFactorEnabledAt) {
+                    const date = new Date(window.configState.twoFactorEnabledAt);
+                    twoFactorEnabledDate.textContent = isNaN(date.getTime())
+                        ? 'Activo'
+                        : `Activado el ${date.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' })}`;
+                } else {
+                    twoFactorEnabledDate.textContent = 'Activo';
+                }
+            }
+
+            if (twoFactorBackupCount) {
+                const remaining = typeof window.configState.backupCodesRemaining === 'number'
+                    ? window.configState.backupCodesRemaining
+                    : 0;
+                twoFactorBackupCount.textContent = `${remaining} / 8`;
+                twoFactorBackupCount.className = remaining <= 2 ? 'detail-value low-backup' : 'detail-value';
+            }
         } else {
-            twoFactorStatus.textContent = 'TOKEN 2FA DESACTIVADO';
+            twoFactorStatus.innerHTML = '<span class="security-status-icon">🔐</span> TOKEN 2FA DESACTIVADO';
             twoFactorStatus.className = 'security-status inactive';
-            twoFactorButton.textContent = 'Activar';
+            twoFactorButton.textContent = 'Activar 2FA';
             twoFactorButton.className = 'btn-security btn-primary';
+
+            if (twoFactorDetails) twoFactorDetails.style.display = 'none';
+            if (twoFactorVerifyBtn) twoFactorVerifyBtn.style.display = 'none';
+            if (twoFactorBackupBtn) twoFactorBackupBtn.style.display = 'none';
         }
     }
     
@@ -304,11 +352,11 @@ function updateSecuritySettings() {
     
     if (pinStatus && pinButton) {
         if (window.configState.hasTransactionPin) {
-            pinStatus.textContent = 'PIN CONFIGURADO';
+            pinStatus.innerHTML = '<span class="security-status-icon">🔢</span> PIN CONFIGURADO';
             pinStatus.className = 'security-status active';
             pinButton.textContent = 'Cambiar PIN';
         } else {
-            pinStatus.textContent = 'PIN NO CONFIGURADO';
+            pinStatus.innerHTML = '<span class="security-status-icon">🔢</span> PIN NO CONFIGURADO';
             pinStatus.className = 'security-status inactive';
             pinButton.textContent = 'Configurar PIN';
         }

@@ -21,6 +21,10 @@ function checkAuth() {
     return false;
 }
 
+// Estado pendiente para verificación 2FA en el login
+let pendingTwoFactorSession = null;
+let backupCodeMode = false;
+
 // Inicializar cuando la página carga
 document.addEventListener('DOMContentLoaded', () => {
     // Verificar si ya está autenticado
@@ -29,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     setupLoginForm();
+    setupTwoFactorLoginForm();
     setupPasswordToggle();
     setupGoogleLogin();
 });
@@ -63,25 +68,33 @@ function setupLoginForm() {
             const success = await performLogin(email, password);
 
             if (success) {
-                // Guardar sesión
-                const expiryTime = rememberMe 
-                    ? new Date().getTime() + (30 * 24 * 60 * 60 * 1000) // 30 días
-                    : new Date().getTime() + (24 * 60 * 60 * 1000); // 1 día
-
-                localStorage.setItem('isAuthenticated', 'true');
-                localStorage.setItem('authExpiry', expiryTime.toString());
-                
-                // Si hay un email actualizado guardado y el usuario hizo login con ese email,
-                // usar el email actualizado. Si no, usar el email ingresado.
                 const updatedEmail = localStorage.getItem('userEmailUpdated');
                 const emailToSave = (updatedEmail && email.toLowerCase() === updatedEmail.toLowerCase()) 
                     ? updatedEmail 
                     : email;
-                
-                localStorage.setItem('userEmail', emailToSave);
 
-                // Redirigir al inicio
-                window.location.href = '/';
+                const expiryTime = rememberMe 
+                    ? new Date().getTime() + (30 * 24 * 60 * 60 * 1000) // 30 días
+                    : new Date().getTime() + (24 * 60 * 60 * 1000); // 1 día
+
+                const requires2FA = await checkUserTwoFactorEnabled(emailToSave);
+                if (requires2FA) {
+                    showTwoFactorLoginStep({
+                        email: emailToSave,
+                        expiryTime,
+                        provider: 'password'
+                    });
+                    loginButton.disabled = false;
+                    loginButton.querySelector('.button-text').style.display = 'inline';
+                    loginButton.querySelector('.button-loader').style.display = 'none';
+                    return;
+                }
+
+                completeUserSession({
+                    email: emailToSave,
+                    expiryTime,
+                    provider: 'password'
+                });
             } else {
                 showError('Credenciales incorrectas. Por favor, intentá nuevamente.');
                 loginButton.disabled = false;
@@ -355,25 +368,225 @@ function handleGoogleTokenResponse(tokenResponse) {
 }
 
 // Guardar sesión de Google
-function saveGoogleSession(userEmail, userName, userPicture) {
+async function saveGoogleSession(userEmail, userName, userPicture) {
     const expiryTime = new Date().getTime() + (30 * 24 * 60 * 60 * 1000); // 30 días
-    
-    localStorage.setItem('isAuthenticated', 'true');
-    localStorage.setItem('authExpiry', expiryTime.toString());
-    localStorage.setItem('userEmail', userEmail);
-    localStorage.setItem('userName', userName);
-    localStorage.setItem('userEmailUpdated', userEmail);
-    localStorage.setItem('authProvider', 'google');
-    if (userPicture) {
-        localStorage.setItem('userPicture', userPicture);
+
+    const requires2FA = await checkUserTwoFactorEnabled(userEmail);
+    if (requires2FA) {
+        showTwoFactorLoginStep({
+            email: userEmail,
+            name: userName,
+            picture: userPicture,
+            expiryTime,
+            provider: 'google'
+        });
+        return;
     }
-    
-    console.log('[GOOGLE LOGIN] ✅ Sesión guardada correctamente');
-    console.log('[GOOGLE LOGIN] Email:', userEmail);
-    console.log('[GOOGLE LOGIN] Nombre:', userName);
-    
-    // Redirigir al inicio
+
+    completeUserSession({
+        email: userEmail,
+        name: userName,
+        picture: userPicture,
+        expiryTime,
+        provider: 'google'
+    });
+}
+
+// Verificar si el usuario tiene 2FA activado en el backend
+async function checkUserTwoFactorEnabled(email) {
+    try {
+        const response = await fetch(`${getApiUrl()}/security/2fa/status`, {
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-User-Id': email.trim().toLowerCase()
+            }
+        });
+        if (!response.ok) return false;
+        const data = await response.json();
+        return Boolean(data.enabled);
+    } catch (error) {
+        console.warn('[2FA LOGIN] No se pudo consultar el estado 2FA en el servidor:', error);
+        return false;
+    }
+}
+
+// Completar creación de sesión y redirigir
+function completeUserSession(session) {
+    localStorage.setItem('isAuthenticated', 'true');
+    localStorage.setItem('authExpiry', session.expiryTime.toString());
+    localStorage.setItem('userEmail', session.email);
+
+    if (session.provider === 'google') {
+        if (session.name) localStorage.setItem('userName', session.name);
+        localStorage.setItem('userEmailUpdated', session.email);
+        localStorage.setItem('authProvider', 'google');
+        if (session.picture) localStorage.setItem('userPicture', session.picture);
+    }
+
     window.location.href = '/';
+}
+
+// Mostrar paso de verificación 2FA en la pantalla de login
+function showTwoFactorLoginStep(session) {
+    pendingTwoFactorSession = session;
+    backupCodeMode = false;
+
+    const loginForm = document.getElementById('login-form');
+    const twoFactorForm = document.getElementById('two-factor-login-form');
+    const divider = document.getElementById('login-divider');
+    const social = document.querySelector('.social-login');
+    const footer = document.querySelector('.login-footer');
+    const subtitle = document.querySelector('.login-subtitle');
+
+    if (loginForm) loginForm.style.display = 'none';
+    if (divider) divider.style.display = 'none';
+    if (social) social.style.display = 'none';
+    if (footer) footer.style.display = 'none';
+    if (twoFactorForm) twoFactorForm.style.display = 'block';
+    if (subtitle) subtitle.textContent = `Cuenta protegida: ${session.email}`;
+
+    updateTwoFactorLoginModeUI();
+    hideTwoFactorError();
+
+    const codeInput = document.getElementById('login-2fa-code');
+    if (codeInput) {
+        codeInput.value = '';
+        codeInput.focus();
+    }
+}
+
+function updateTwoFactorLoginModeUI() {
+    const codeInput = document.getElementById('login-2fa-code');
+    const hint = document.getElementById('two-factor-login-hint');
+    const label = document.getElementById('login-2fa-label');
+    const toggleBtn = document.getElementById('toggle-backup-code-mode');
+
+    if (!codeInput) return;
+
+    if (backupCodeMode) {
+        codeInput.placeholder = 'XXXX-XXXX';
+        codeInput.maxLength = 12;
+        codeInput.inputMode = 'text';
+        codeInput.classList.add('backup-mode');
+        if (label) label.textContent = 'Código de respaldo (un solo uso)';
+        if (hint) hint.textContent = 'Ingresá uno de tus códigos de respaldo de 8 caracteres (ej. ABCD-1234).';
+        if (toggleBtn) toggleBtn.textContent = 'Usar código de la app autenticadora';
+    } else {
+        codeInput.placeholder = '000000';
+        codeInput.maxLength = 6;
+        codeInput.inputMode = 'numeric';
+        codeInput.classList.remove('backup-mode');
+        if (label) label.textContent = 'Código de 6 dígitos';
+        if (hint) hint.textContent = 'Ingresá el código de 6 dígitos generado por tu aplicación autenticadora.';
+        if (toggleBtn) toggleBtn.textContent = 'Usar código de respaldo';
+    }
+    codeInput.value = '';
+    codeInput.focus();
+}
+
+function showTwoFactorError(message) {
+    const el = document.getElementById('two-factor-login-error');
+    if (el) {
+        el.textContent = message;
+        el.style.display = 'block';
+    }
+}
+
+function hideTwoFactorError() {
+    const el = document.getElementById('two-factor-login-error');
+    if (el) {
+        el.style.display = 'none';
+    }
+}
+
+function setupTwoFactorLoginForm() {
+    const form = document.getElementById('two-factor-login-form');
+    const codeInput = document.getElementById('login-2fa-code');
+    const verifyBtn = document.getElementById('verify-2fa-button');
+    const toggleModeBtn = document.getElementById('toggle-backup-code-mode');
+    const cancelBtn = document.getElementById('cancel-2fa-login');
+
+    if (!form || !codeInput) return;
+
+    codeInput.addEventListener('input', () => {
+        if (!backupCodeMode) {
+            codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 6);
+        }
+        hideTwoFactorError();
+    });
+
+    if (toggleModeBtn) {
+        toggleModeBtn.addEventListener('click', () => {
+            backupCodeMode = !backupCodeMode;
+            hideTwoFactorError();
+            updateTwoFactorLoginModeUI();
+        });
+    }
+
+    if (cancelBtn) {
+        cancelBtn.addEventListener('click', () => {
+            pendingTwoFactorSession = null;
+            const loginForm = document.getElementById('login-form');
+            const divider = document.getElementById('login-divider');
+            const social = document.querySelector('.social-login');
+            const footer = document.querySelector('.login-footer');
+            const subtitle = document.querySelector('.login-subtitle');
+
+            form.style.display = 'none';
+            if (loginForm) loginForm.style.display = 'block';
+            if (divider) divider.style.display = 'flex';
+            if (social) social.style.display = 'block';
+            if (footer) footer.style.display = 'block';
+            if (subtitle) subtitle.textContent = 'Ingresá tus credenciales para acceder al sistema';
+            hideTwoFactorError();
+        });
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!pendingTwoFactorSession) return;
+
+        const code = codeInput.value.trim();
+        if (!backupCodeMode && !/^\d{6}$/.test(code)) {
+            showTwoFactorError('Ingresá un código válido de 6 dígitos.');
+            return;
+        }
+        if (backupCodeMode && code.replace(/[\s-]+/g, '').length !== 8) {
+            showTwoFactorError('Ingresá un código de respaldo válido (formato XXXX-XXXX).');
+            return;
+        }
+
+        verifyBtn.disabled = true;
+        verifyBtn.querySelector('.button-text').style.display = 'none';
+        verifyBtn.querySelector('.button-loader').style.display = 'inline-block';
+        hideTwoFactorError();
+
+        try {
+            const response = await fetch(`${getApiUrl()}/security/2fa/verify`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-User-Id': pendingTwoFactorSession.email.trim().toLowerCase()
+                },
+                body: JSON.stringify({ code })
+            });
+            const data = await response.json();
+
+            if (!response.ok || !data.valid) {
+                throw new Error(data.error || 'Código inválido o expirado.');
+            }
+
+            completeUserSession(pendingTwoFactorSession);
+        } catch (error) {
+            showTwoFactorError(error.message || 'No se pudo verificar el código 2FA.');
+            verifyBtn.disabled = false;
+            verifyBtn.querySelector('.button-text').style.display = 'inline';
+            verifyBtn.querySelector('.button-loader').style.display = 'none';
+            codeInput.select();
+            codeInput.focus();
+        }
+    });
 }
 
 // Método manual de login con Google (fallback/información)

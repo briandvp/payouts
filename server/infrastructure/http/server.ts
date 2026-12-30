@@ -28,6 +28,10 @@ import { createLiquidacionRoutes } from './routes/liquidacionRoutes';
 import { PostgresSwapRepository } from '../database/PostgresSwapRepository';
 import { createSwapRoutes } from './routes/swapRoutes';
 
+// Seguridad 2FA
+import { PostgresTwoFactorRepository } from '../database/PostgresTwoFactorRepository';
+import { createTwoFactorRoutes } from './routes/twoFactorRoutes';
+
 // Cargar variables de entorno desde server/.env
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
@@ -81,11 +85,15 @@ const liquidacionRepository = new PostgresLiquidacionRepository();
 // Repositorio de Swaps
 const swapRepository = new PostgresSwapRepository();
 
+// Repositorio de Seguridad 2FA
+const twoFactorRepository = new PostgresTwoFactorRepository();
+
 // 4. Rutas (Adaptadores HTTP)
 app.use('/api/transactions', createTransactionRoutes(transactionController));
 app.use('/api/reports', createReportRoutes(reportController));
 app.use('/api/liquidaciones', createLiquidacionRoutes(liquidacionRepository));
 app.use('/api/swaps', createSwapRoutes(swapRepository));
+app.use('/api/security/2fa', createTwoFactorRoutes(twoFactorRepository));
 
 // Health check
 app.get('/health', (req, res) => {
@@ -100,7 +108,8 @@ app.get('/health', (req, res) => {
 Promise.all([
   PostgresTransactionRepository.initialize(),
   PostgresLiquidacionRepository.initialize(),
-  PostgresSwapRepository.initialize()
+  PostgresSwapRepository.initialize(),
+  PostgresTwoFactorRepository.initialize()
 ])
   .then(() => {
     app.listen(PORT, () => {

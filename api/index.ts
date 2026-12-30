@@ -28,6 +28,10 @@ import { createLiquidacionRoutes } from '../server/infrastructure/http/routes/li
 import { PostgresSwapRepository } from '../server/infrastructure/database/PostgresSwapRepository';
 import { createSwapRoutes } from '../server/infrastructure/http/routes/swapRoutes';
 
+// Seguridad 2FA
+import { PostgresTwoFactorRepository } from '../server/infrastructure/database/PostgresTwoFactorRepository';
+import { createTwoFactorRoutes } from '../server/infrastructure/http/routes/twoFactorRoutes';
+
 // Cargar variables de entorno (solo en desarrollo local)
 // En Vercel, las variables de entorno se configuran en el dashboard:
 // 1. Ve a tu proyecto en Vercel
@@ -48,7 +52,7 @@ app.use(cors({
   ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Id']
 }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -57,6 +61,7 @@ app.use(express.urlencoded({ extended: true }));
 const transactionRepository = new PostgresTransactionRepository();
 const liquidacionRepository = new PostgresLiquidacionRepository();
 const swapRepository = new PostgresSwapRepository();
+const twoFactorRepository = new PostgresTwoFactorRepository();
 
 // Casos de Uso
 const createTransactionUseCase = new CreateTransactionUseCase(transactionRepository);
@@ -86,6 +91,7 @@ app.use('/transactions', createTransactionRoutes(transactionController) as any);
 app.use('/reports', createReportRoutes(reportController) as any);
 app.use('/liquidaciones', createLiquidacionRoutes(liquidacionRepository) as any);
 app.use('/swaps', createSwapRoutes(swapRepository) as any);
+app.use('/security/2fa', createTwoFactorRoutes(twoFactorRepository) as any);
 
 // Health check
 app.get('/health', (req: Request, res: Response) => {
@@ -105,10 +111,11 @@ async function initializeDatabase() {
       await Promise.all([
         PostgresTransactionRepository.initialize(),
         PostgresLiquidacionRepository.initialize(),
-        PostgresSwapRepository.initialize()
+        PostgresSwapRepository.initialize(),
+        PostgresTwoFactorRepository.initialize()
       ]);
       dbInitialized = true;
-      console.log('✅ Base de datos inicializada (transactions, liquidaciones, swaps)');
+      console.log('✅ Base de datos inicializada (transactions, liquidaciones, swaps, user_two_factor)');
     } catch (error) {
       console.error('❌ Error al inicializar la base de datos:', error);
       // No lanzar error para que la función pueda seguir funcionando

@@ -71,7 +71,45 @@
                 </button>
             </form>
 
-            <div class="login-divider">
+            <!-- Verificación 2FA -->
+            <form id="two-factor-login-form" class="login-form two-factor-login-section" style="display: none;">
+                <div class="two-factor-badge">🔐 Verificación en dos pasos</div>
+                <p class="two-factor-login-hint" id="two-factor-login-hint">
+                    Ingresá el código de 6 dígitos de tu aplicación autenticadora para continuar.
+                </p>
+                <div class="form-group">
+                    <label for="login-2fa-code" class="form-label" id="login-2fa-label">Código de verificación</label>
+                    <input
+                        type="text"
+                        id="login-2fa-code"
+                        name="login-2fa-code"
+                        class="form-input login-otp-input"
+                        placeholder="000000"
+                        maxlength="12"
+                        inputmode="numeric"
+                        autocomplete="one-time-code"
+                        required
+                    >
+                </div>
+
+                <div id="two-factor-login-error" class="error-message" style="display: none;"></div>
+
+                <button type="submit" class="login-button" id="verify-2fa-button">
+                    <span class="button-text">Verificar e Ingresar</span>
+                    <span class="button-loader" style="display: none;">⏳</span>
+                </button>
+
+                <div class="two-factor-login-links">
+                    <button type="button" class="text-link-btn" id="toggle-backup-code-mode">
+                        Usar código de respaldo
+                    </button>
+                    <button type="button" class="text-link-btn" id="cancel-2fa-login">
+                        ← Volver al inicio de sesión
+                    </button>
+                </div>
+            </form>
+
+            <div class="login-divider" id="login-divider">
                 <span class="divider-line"></span>
                 <span class="divider-text">o</span>
                 <span class="divider-line"></span>

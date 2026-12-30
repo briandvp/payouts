@@ -193,16 +193,32 @@
                     <div class="security-setting">
                         <h3 class="config-card-title">Token de dos factores (2FA)</h3>
                         <p class="config-card-description">
-                            Incrementá la seguridad de tu cuenta activando la autenticación de dos factores (2FA). 
-                            El token de dos factores (2FA) genera un código nuevo de 6 dígitos cada 30 segundos para proteger tu cuenta.
+                            Incrementá la seguridad de tu cuenta activando la autenticación de dos factores (2FA) con aplicaciones como Google Authenticator, Authy o Microsoft Authenticator. 
+                            Genera un código único de 6 dígitos cada 30 segundos y códigos de respaldo de emergencia.
                         </p>
                         <div class="security-status inactive" id="two-factor-status">
                             <span class="security-status-icon">🔐</span>
                             TOKEN 2FA DESACTIVADO
                         </div>
-                        <div class="info-field-actions">
+                        <div class="two-factor-details" id="two-factor-active-details" style="display: none;">
+                            <div class="two-factor-detail-item">
+                                <span class="detail-label">Estado:</span>
+                                <span class="detail-value" id="two-factor-enabled-date">Activo</span>
+                            </div>
+                            <div class="two-factor-detail-item">
+                                <span class="detail-label">Códigos de respaldo disponibles:</span>
+                                <span class="detail-value" id="two-factor-backup-count">0 / 8</span>
+                            </div>
+                        </div>
+                        <div class="info-field-actions security-actions-group">
                             <button class="btn-security btn-primary" id="two-factor-toggle" onclick="securityModule.toggleTwoFactor()">
-                                Activar
+                                Activar 2FA
+                            </button>
+                            <button class="btn-security btn-secondary" id="two-factor-verify-btn" onclick="securityModule.openVerifyModal()" style="display: none;">
+                                Probar código
+                            </button>
+                            <button class="btn-security btn-secondary" id="two-factor-backup-btn" onclick="securityModule.openRegenerateBackupCodesModal()" style="display: none;">
+                                Regenerar códigos de respaldo
                             </button>
                         </div>
                     </div>

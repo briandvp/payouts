@@ -309,6 +309,67 @@
     text-decoration: underline;
 }
 
+/* 2FA Login Step */
+.two-factor-login-section {
+    animation: slideUp 0.25s ease-out;
+}
+
+.two-factor-badge {
+    display: inline-block;
+    background: #e3f2fd;
+    color: #1e3a5f;
+    font-weight: 700;
+    font-size: 0.85em;
+    padding: 6px 12px;
+    border-radius: 999px;
+    margin-bottom: 12px;
+}
+
+.two-factor-login-hint {
+    color: #555;
+    font-size: 0.92em;
+    line-height: 1.5;
+    margin: 0 0 18px 0;
+}
+
+.login-otp-input {
+    text-align: center;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 1.5em;
+    font-weight: 700;
+    letter-spacing: 0.35em;
+    color: #1e3a5f;
+}
+
+.login-otp-input.backup-mode {
+    font-size: 1.15em;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.two-factor-login-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+    align-items: center;
+}
+
+.text-link-btn {
+    background: none;
+    border: none;
+    color: #667eea;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 8px;
+}
+
+.text-link-btn:hover {
+    color: #764ba2;
+    text-decoration: underline;
+}
+
 /* Responsive */
 @media (max-width: 480px) {
     .login-card {
